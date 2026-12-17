@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — Personal Hub</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600&family=Inter:wght@300;400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+  <style>
+    body {
+      overflow: auto;
+      background: #000000;
+      color: #e5e5e5;
+    }
+    .privacy-wrap {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 64px 24px 96px;
+      line-height: 1.75;
+      font-size: 14px;
+    }
+    .privacy-back {
+      display: inline-block;
+      margin-bottom: 32px;
+      font-size: 13px;
+      color: #888888;
+      text-decoration: none;
+      border-bottom: 1px solid #222222;
+      padding-bottom: 2px;
+    }
+    .privacy-back:hover {
+      color: #ffffff;
+      border-bottom-color: #ffffff;
+    }
+    .privacy-title {
+      font-size: 26px;
+      font-weight: 500;
+      color: #ffffff;
+      letter-spacing: -0.02em;
+      margin: 0 0 8px;
+    }
+    .privacy-sub {
+      color: #777777;
+      font-size: 13px;
+      margin: 0 0 36px;
+    }
+    .privacy-section {
+      margin-bottom: 28px;
+      padding-top: 20px;
+      border-top: 1px solid #161616;
+    }
+    .privacy-section h2 {
+      font-size: 15px;
+      font-weight: 500;
+      color: #ffffff;
+      margin: 0 0 10px;
+    }
+    .privacy-section p,
+    .privacy-section li {
+      color: #b5b5b5;
+      margin: 0 0 10px;
+    }
+    .privacy-section ul {
+      margin: 6px 0 0 18px;
+      padding: 0;
+    }
+  </style>
+</head>
+<body>
+  <main class="privacy-wrap">
+    <a class="privacy-back" href="./index.html">← กลับสู่ Personal Hub</a>
+
+    <h1 class="privacy-title">นโยบายความเป็นส่วนตัว (Privacy Policy)</h1>
+    <p class="privacy-sub">Personal Hub · Personal Workspace on GitHub Pages</p>
+
+    <section class="privacy-section">
+      <h2>1. วัตถุประสงค์ของแอปพลิเคชัน / Application Purpose</h2>
+      <p>
+        <strong>Personal Hub</strong> เป็นพื้นที่ทำงานส่วนตัวแบบเว็บสแตติก (Static Web App) สำหรับจัดระเบียบโน้ต, รายการงาน (To-Do), ปฏิทิน, และอ่านเอกสารของผู้ใช้งานที่เป็นเจ้าของบัญชีเองโดยตรง
+      </p>
+      <p>
+        Personal Hub is a private, single-owner personal workspace used solely by the authenticated Google account holder to organize personal notes, tasks, calendar events, and documents.
+      </p>
+    </section>
+
+    <section class="privacy-section">
+      <h2>2. ข้อมูลที่เข้าถึงจาก Google / Google API Data Accessed</h2>
+      <p>เมื่อผู้ใช้เชื่อมต่อบัญชี Google แอปจะขอสิทธิ์เข้าถึงข้อมูลเท่าที่จำเป็นต่อการทำงานในเบราว์เซอร์ของผู้ใช้เท่านั้น ได้แก่:</p>
+      <ul>
+        <li><strong>Google Drive &amp; Docs</strong> — เพื่ออ่านเอกสาร/ข่าว และซิงค์ไฟล์ฐานข้อมูลโน้ตส่วนตัว (<code>.json</code>) ของผู้ใช้เอง</li>
+        <li><strong>Google Calendar</strong> — เพื่อแสดงและเพิ่มกิจกรรมในปฏิทินของผู้ใช้</li>
+        <li><strong>Google Tasks</strong> — เพื่อแสดง, สร้าง, และอัปเดตสถานะรายการงานของผู้ใช้</li>
+      </ul>
+    </section>
+
+    <section class="privacy-section">
+      <h2>3. การจัดเก็บข้อมูลและความปลอดภัย / Data Storage &amp; Security</h2>
+      <p>
+        ไม่มีการเก็บข้อมูลโน้ต, อีเมล, เอกสาร, ปฏิทิน, หรือรายการงานไว้บนเซิร์ฟเวอร์บุคคลที่สาม ข้อมูลทั้งหมดทำงานตรงระหว่างเบราว์เซอร์ของผู้ใช้กับ Google APIs และจัดเก็บในอุปกรณ์ของผู้ใช้หรือ Google Drive ของผู้ใช้เอง
+      </p>
+      <p>
+        สำหรับระบบต่ออายุเซสชันผ่าน Cloudflare Auth Worker ตัว Worker จะทำงานแบบไร้สถานะ (Stateless) โดยเข้ารหัส OAuth Refresh Token ด้วย AES-256-GCM แล้วส่งกลับไปเก็บในเบราว์เซอร์ของผู้ใช้เท่านั้น ไม่มีการบันทึกฐานข้อมูลผู้ใช้บนฝั่งเซิร์ฟเวอร์ และไม่มีการขาย แบ่งปัน หรือใช้ข้อมูลเพื่อการโฆษณาใดๆ
+      </p>
+    </section>
+
+    <section class="privacy-section">
+      <h2>4. การเพิกถอนสิทธิ์ / Revoking Access</h2>
+      <p>
+        ผู้ใช้สามารถกด <strong>ออกจากระบบ</strong> ภายในเมนู <em>Google / Cloud</em> ของแอป หรือเพิกถอนสิทธิ์การเข้าถึงได้ทุกเมื่อที่
+        <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer" style="color: #ffffff;">Google Account Permissions</a>
+      </p>
+    </section>
+  </main>
+</body>
+</html>

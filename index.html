@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self' https://accounts.google.com https://apis.google.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://www.googleapis.com https://tasks.googleapis.com https://accounts.google.com https://oauth2.googleapis.com https://*.workers.dev http://localhost:8787 http://127.0.0.1:8787; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self';"
+  />
+  <title>Personal Hub</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="apple-touch-icon" href="./favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
+  <!-- Google Identity Services (loaded asynchronously; app works offline too) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Sidebar (pure black, borderless, separated only by a thin hairline on the right) -->
+    <aside id="sidebar" class="sidebar" aria-label="เมนูหลัก">
+      <div class="sidebar-top">
+        <button id="workspace-title-btn" class="text-btn workspace-name" title="หน้าภาพรวมวันนี้">
+          Personal Hub
+        </button>
+        <div class="sidebar-top-actions">
+          <button id="btn-search-sidebar" class="text-btn muted" title="ค้นหาทั้งหมด (⌘K)">ค้นหา</button>
+          <button id="btn-new-page" class="text-btn muted" title="สร้างหน้าบันทึกใหม่">+ หน้า</button>
+        </div>
+      </div>
+
+      <div class="hairline-h"></div>
+
+      <!-- Primary Personal Hub Navigation -->
+      <nav class="hub-nav" aria-label="ศูนย์รวมงาน">
+        <button class="nav-row active" data-view="hub">
+          <span class="nav-label">วันนี้</span>
+          <span id="badge-hub" class="nav-count"></span>
+        </button>
+        <button class="nav-row" data-view="todo">
+          <span class="nav-label">งานที่ต้องทำ</span>
+          <span id="badge-todo" class="nav-count"></span>
+        </button>
+        <button class="nav-row" data-view="calendar">
+          <span class="nav-label">ปฏิทิน</span>
+          <span id="badge-calendar" class="nav-count"></span>
+        </button>
+        <button class="nav-row" data-view="docs">
+          <span class="nav-label">เอกสาร / ข่าว</span>
+          <span id="badge-docs" class="nav-count"></span>
+        </button>
+      </nav>
+
+      <div class="hairline-h"></div>
+
+      <!-- Notes / Pages Section -->
+      <div class="sidebar-section-head">
+        <span class="sidebar-section-label">บันทึก</span>
+        <button id="btn-new-page-inline" class="text-btn muted" title="สร้างหน้าบันทึกใหม่">+</button>
+      </div>
+      <nav id="page-tree" class="page-tree" aria-label="รายการหน้าบันทึก"></nav>
+
+      <div class="sidebar-footer">
+        <div class="hairline-h"></div>
+        <div class="sidebar-footer-row">
+          <button id="btn-stream-mode" class="text-btn muted" title="แสดงทุกหน้าบันทึกเรียงต่อกันคั่นด้วยเส้น">
+            โหมดเรียงหน้า
+          </button>
+          <button id="btn-trash-toggle" class="text-btn muted" title="ถังขยะ">
+            ถังขยะ <span id="trash-count"></span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-column">
+      <!-- Minimal Top Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="btn-toggle-sidebar" class="text-btn muted" title="ซ่อน/แสดงแถบข้าง (⌘\)">
+            ☰
+          </button>
+          <div id="breadcrumbs" class="breadcrumbs"></div>
+        </div>
+
+        <div class="topbar-right">
+          <span id="sync-status" class="sync-status" title="สถานะการซิงค์">ในเครื่อง</span>
+          <span class="sep">/</span>
+          <button id="btn-sync-now" class="text-btn muted" title="ซิงค์และรีเฟรชทันที (⌘S)">ซิงค์</button>
+          <span class="sep">/</span>
+          <button id="btn-cloud-panel" class="text-btn" title="เชื่อมต่อ Google Drive, Tasks, Docs & Calendar">
+            Google / Cloud
+          </button>
+          <span class="sep">/</span>
+          <button id="btn-page-actions" class="text-btn muted" title="ตัวเลือกเพิ่มเติม">•••</button>
+        </div>
+      </header>
+
+      <div class="hairline-h"></div>
+
+      <!-- Main Scroll Canvas -->
+      <main id="editor-scroll" class="editor-scroll">
+        <!-- 1. Today Hub View -->
+        <section id="hub-canvas" class="view-canvas"></section>
+
+        <!-- 2. To-Do Hub View -->
+        <section id="todo-canvas" class="view-canvas hidden"></section>
+
+        <!-- 3. Google Calendar View -->
+        <section id="calendar-canvas" class="view-canvas hidden"></section>
+
+        <!-- 4. Google Docs & News Reader View -->
+        <section id="docs-canvas" class="view-canvas hidden"></section>
+
+        <!-- 5. Single Page Note Editor -->
+        <article id="page-canvas" class="page-canvas hidden">
+          <header class="page-header">
+            <h1
+              id="page-title"
+              class="page-title"
+              contenteditable="true"
+              inputmode="text"
+              spellcheck="false"
+              data-placeholder="ไม่มีชื่อหน้า"
+            ></h1>
+            <div class="page-meta">
+              <span id="page-updated"></span>
+              <div class="page-meta-actions">
+                <button id="btn-open-slash" class="text-btn muted" title="เปิดเมนูเลือกบล็อก (/ หรือแตะปากกาค้าง)">
+                  / คำสั่ง
+                </button>
+                <button id="btn-insert-page-break" class="text-btn muted" title="แทรกเส้นคั่นหน้า">
+                  — คั่นหน้า
+                </button>
+                <button id="btn-add-subpage" class="text-btn muted" title="สร้างหน้าย่อยในหน้านี้">
+                  + หน้าย่อย
+                </button>
+              </div>
+            </div>
+          </header>
+
+          <div class="page-title-rule"></div>
+
+          <div id="blocks-container" class="blocks-container" role="textbox" aria-multiline="true"></div>
+
+          <div id="editor-tail" class="editor-tail" title="คลิกเพื่อพิมพ์ต่อ"></div>
+        </article>
+
+        <!-- 6. Continuous Stream Mode (all note pages stacked, separated by thin horizontal lines) -->
+        <section id="stream-canvas" class="stream-canvas hidden"></section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Slash Command Menu -->
+  <div id="slash-menu" class="floating-menu hidden" role="listbox" aria-label="คำสั่งบล็อก"></div>
+
+  <!-- Page / Workspace Actions Popover -->
+  <div id="page-menu" class="floating-menu hidden" role="menu">
+    <button class="menu-item" data-action="export-md">ส่งออกหน้าบันทึกนี้ (.md)</button>
+    <button class="menu-item" data-action="export-json">สำรองข้อมูลทั้งหมด (.json)</button>
+    <button class="menu-item" data-action="import-file">นำเข้าไฟล์ (.json / .md)</button>
+    <div class="menu-rule"></div>
+    <button class="menu-item" data-action="duplicate-page">ทำสำเนาหน้าบันทึกนี้</button>
+    <button class="menu-item danger" data-action="delete-page">ย้ายหน้าบันทึกไปถังขยะ</button>
+  </div>
+
+  <!-- Quick Search Overlay (Cmd+K) -->
+  <div id="search-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="ค้นหา">
+    <div class="overlay-inner">
+      <div class="overlay-header">
+        <input
+          id="search-input"
+          class="bare-input search-input"
+          type="text"
+          placeholder="ค้นหางาน, หน้าบันทึก หรือเนื้อหา..."
+          autocomplete="off"
+        />
+        <button id="btn-close-search" class="text-btn muted">ESC</button>
+      </div>
+      <div class="hairline-h"></div>
+      <div id="search-results" class="overlay-list"></div>
+    </div>
+  </div>
+
+  <!-- Trash Overlay -->
+  <div id="trash-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="ถังขยะ">
+    <div class="overlay-inner">
+      <div class="overlay-header">
+        <span class="overlay-title">ถังขยะ</span>
+        <div class="overlay-header-actions">
+          <button id="btn-empty-trash" class="text-btn danger">ล้างถังขยะ</button>
+          <button id="btn-close-trash" class="text-btn muted">ESC</button>
+        </div>
+      </div>
+      <div class="hairline-h"></div>
+      <div id="trash-list" class="overlay-list"></div>
+    </div>
+  </div>
+
+  <!-- Pin Google Drive Folder Overlay -->
+  <div id="folder-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="ปักหมุดโฟลเดอร์">
+    <div class="overlay-inner">
+      <div class="overlay-header">
+        <input
+          id="folder-search-input"
+          class="bare-input search-input"
+          type="text"
+          placeholder="ค้นหาชื่อโฟลเดอร์ใน Google Drive หรือวางลิงก์โฟลเดอร์..."
+          autocomplete="off"
+        />
+        <button id="btn-close-folder" class="text-btn muted">ESC</button>
+      </div>
+      <div class="hairline-h"></div>
+      <div id="folder-results" class="overlay-list"></div>
+    </div>
+  </div>
+
+  <!-- Google & Cloud Drive Panel Overlay -->
+  <div id="cloud-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Google & Cloud Sync">
+    <div class="overlay-inner cloud-inner">
+      <div class="overlay-header">
+        <span class="overlay-title">Google Workspace &amp; Cloud Drive</span>
+        <button id="btn-close-cloud" class="text-btn muted">ESC</button>
+      </div>
+      <div class="hairline-h"></div>
+
+      <div class="cloud-body">
+        <!-- Connection Status Summary -->
+        <section class="cloud-section">
+          <div class="cloud-row">
+            <span class="label">สถานะปัจจุบัน</span>
+            <span id="cloud-active-mode" class="value">บันทึกในเบราว์เซอร์ (Local)</span>
+          </div>
+          <div class="cloud-row">
+            <span class="label">ซิงค์ล่าสุด</span>
+            <span id="cloud-last-sync" class="value muted">—</span>
+          </div>
+          <div id="cloud-message" class="cloud-message hidden"></div>
+        </section>
+
+        <div class="hairline-h"></div>
+
+        <!-- Method 1: Direct Google OAuth (Drive + Tasks + Docs + Calendar) -->
+        <section class="cloud-section">
+          <div class="section-heading">1. เชื่อมต่อ Google (Drive + Tasks + Docs + Calendar · แนะนำสำหรับ GitHub Pages)</div>
+          <p class="section-desc">
+            เชื่อมต่อครั้งเดียวเพื่อซิงค์โน้ตบน Google Drive, จัดการรายการงานใน Google Tasks, อ่านไฟล์ข่าว/เอกสารจาก Google Docs และดูกิจกรรมจาก Google Calendar
+          </p>
+
+          <div class="field-group">
+            <label for="gdrive-filename" class="field-label">ชื่อไฟล์ฐานข้อมูลบน Drive</label>
+            <input
+              id="gdrive-filename"
+              class="bare-input field-input"
+              type="text"
+              placeholder="my-notion-workspace.json"
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="cloud-actions-row">
+            <button id="btn-gdrive-connect" class="text-btn action-link">เชื่อมต่อ Google</button>
+            <button id="btn-gdrive-pull" class="text-btn action-link hidden">ดึงข้อมูลล่าสุด</button>
+            <button id="btn-gdrive-push" class="text-btn action-link hidden">บันทึกขึ้น Drive</button>
+            <button id="btn-gdrive-files" class="text-btn muted hidden">เลือกไฟล์อื่น</button>
+            <button id="btn-gdrive-disconnect" class="text-btn danger hidden">ออกจากระบบ</button>
+            <span class="sep">/</span>
+            <button id="btn-demo-toggle" class="text-btn muted">เปิดข้อมูลตัวอย่าง</button>
+          </div>
+
+          <div id="gdrive-status-info" class="cloud-subinfo muted"></div>
+          <div id="gdrive-file-list" class="gdrive-file-list hidden"></div>
+
+          <details id="gdrive-client-details" class="setup-guide">
+            <summary class="text-btn muted">ตั้งค่า Google Client ID &amp; Auth Worker</summary>
+            <div class="field-group">
+              <label for="gdrive-client-id" class="field-label">Google OAuth Client ID</label>
+              <div class="field-input-row">
+                <input
+                  id="gdrive-client-id"
+                  class="bare-input field-input"
+                  type="password"
+                  placeholder="xxxxxxxxxxxx-xxxxxxxxxxxxxxxx.apps.googleusercontent.com"
+                  autocomplete="off"
+                />
+                <button id="btn-toggle-client-id" type="button" class="text-btn muted">แสดง</button>
+              </div>
+            </div>
+            <div class="field-group">
+              <label for="gdrive-worker-url" class="field-label">Cloudflare Auth Worker URL (สำหรับล็อกอินค้างยาว · ไม่บังคับ)</label>
+              <input
+                id="gdrive-worker-url"
+                class="bare-input field-input"
+                type="url"
+                placeholder="https://personal-hub-auth.your-subdomain.workers.dev"
+                autocomplete="off"
+              />
+            </div>
+          </details>
+
+          <details class="setup-guide">
+            <summary class="text-btn muted">วิธีสร้าง Google Client ID (เปิด Drive API + Calendar API + Tasks API)</summary>
+            <ol class="guide-steps">
+              <li>ไปที่ Google Cloud Console → APIs &amp; Services → Enable ทั้ง <strong>Google Drive API</strong>, <strong>Google Calendar API</strong> และ <strong>Google Tasks API</strong></li>
+              <li>ไปที่ OAuth consent screen → ตั้งค่าเป็น External แล้วเพิ่มอีเมลตัวเองในช่อง <strong>Test users</strong></li>
+              <li>สร้าง Credentials → <strong>OAuth 2.0 Client ID</strong> (Application type: Web application)</li>
+              <li>เพิ่ม Authorized JavaScript origins เป็น URL ของ GitHub Pages (เช่น <code>https://username.github.io</code>) หรือ <code>http://localhost:8080</code></li>
+              <li>นำ Client ID มาวางในช่องด้านบน หรือใส่ไว้ในไฟล์ <code>config.js</code></li>
+              <li><em>(แนะนำสำหรับล็อกอินค้างหลายสัปดาห์/เดือน)</em> นำโค้ดใน <code>cloudflare-worker/worker.js</code> ไป Deploy ตามคู่มือ <code>cloudflare-worker/README.md</code> แล้ววาง Worker URL ในช่องด้านบน หรือใส่ใน <code>config.js</code></li>
+            </ol>
+          </details>
+        </section>
+
+        <div class="hairline-h"></div>
+
+        <!-- Method 2: Local Synced Cloud Drive Folder -->
+        <section class="cloud-section">
+          <div class="section-heading">2. เชื่อมไฟล์ฐานข้อมูลบนโฟลเดอร์ Cloud Drive ในเครื่อง (iCloud / Google Drive Desktop)</div>
+          <p class="section-desc">
+            บันทึกและโหลดรายการ To-Do กับโน้ตตรงจากไฟล์ในโฟลเดอร์ Cloud Drive บนเครื่องโดยไม่ต้องใช้ OAuth
+          </p>
+          <div class="cloud-actions-row">
+            <button id="btn-fs-open" class="text-btn action-link">เปิดไฟล์จาก Cloud Drive</button>
+            <span class="sep">/</span>
+            <button id="btn-fs-create" class="text-btn action-link">สร้างไฟล์ใหม่บน Cloud Drive</button>
+            <span id="fs-actions-sep" class="sep hidden">/</span>
+            <button id="btn-fs-pull" class="text-btn muted hidden">โหลดใหม่</button>
+            <button id="btn-fs-disconnect" class="text-btn danger hidden">ตัดการเชื่อมต่อ</button>
+          </div>
+          <div id="fs-file-info" class="cloud-subinfo muted"></div>
+        </section>
+
+        <div class="hairline-h"></div>
+
+        <!-- Method 3: Manual Backup / Restore -->
+        <section class="cloud-section">
+          <div class="section-heading">3. นำเข้า / ส่งออกไฟล์ด้วยตนเอง</div>
+          <div class="cloud-actions-row">
+            <button id="btn-manual-export" class="text-btn action-link">ดาวน์โหลดสำรอง (.json)</button>
+            <span class="sep">/</span>
+            <button id="btn-manual-import" class="text-btn action-link">นำเข้าไฟล์ (.json / .md)</button>
+            <span class="sep">/</span>
+            <button id="btn-wipe-local" class="text-btn danger">ล้างข้อมูลในเบราว์เซอร์</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden file inputs -->
+  <input id="file-import-input" type="file" accept=".json,.md,.txt" class="hidden" />
+  <input id="doc-local-input" type="file" accept=".md,.txt,.html" class="hidden" />
+
+  <!-- Stylus Quick Bar (auto-appears when Apple Pencil or S Pen is detected in Note view) -->
+  <div id="stylus-fab" class="stylus-fab hidden">
+    <button id="btn-fab-slash" type="button" class="text-btn">/ คำสั่ง</button>
+  </div>
+
+  <!-- Minimal Toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

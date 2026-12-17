@@ -20,10 +20,17 @@ export function animateAppBoot() {
   if (!isMotionEnabled()) return;
   const { gsap } = window;
 
-  const navItems = document.querySelectorAll('.hub-nav .nav-row, .page-tree .tree-row');
+  const sidebarEl = document.getElementById('sidebar');
+  const sidebarVisible = sidebarEl && !sidebarEl.classList.contains('collapsed');
+
+  const navItems = sidebarVisible
+    ? document.querySelectorAll('.hub-nav .nav-row, .page-tree .tree-row')
+    : [];
   const topbar = document.querySelector('.topbar');
   const hairlines = document.querySelectorAll(
-    '.app-shell > .main-column > .hairline-h, .sidebar > .hairline-h, .sidebar-footer .hairline-h'
+    sidebarVisible
+      ? '.app-shell > .main-column > .hairline-h, .sidebar > .hairline-h, .sidebar-footer .hairline-h'
+      : '.app-shell > .main-column > .hairline-h'
   );
 
   if (navItems.length > 0) {
@@ -283,18 +290,81 @@ export function animatePopoverOpen(el) {
   );
 }
 
-export function animateSidebarToggle(sidebarEl) {
+export function setSidebarOpen(sidebarEl, backdropEl, shouldOpen, instant = false) {
   if (!sidebarEl) return;
-  if (!isMotionEnabled()) {
-    sidebarEl.classList.toggle('collapsed');
+  const isMobile =
+    typeof window !== 'undefined' &&
+    window.matchMedia &&
+    window.matchMedia('(max-width: 768px)').matches;
+
+  if (!isMotionEnabled() || instant) {
+    if (window.gsap) {
+      window.gsap.killTweensOf([sidebarEl, backdropEl].filter(Boolean));
+      window.gsap.set([sidebarEl, backdropEl].filter(Boolean), {
+        clearProps: 'transform,width,minWidth,opacity',
+      });
+    }
+    sidebarEl.classList.toggle('collapsed', !shouldOpen);
+    if (backdropEl) {
+      backdropEl.classList.toggle('hidden', !(isMobile && shouldOpen));
+    }
     return;
   }
 
   const { gsap } = window;
-  const isCollapsed = sidebarEl.classList.contains('collapsed');
-  gsap.killTweensOf(sidebarEl);
+  gsap.killTweensOf([sidebarEl, backdropEl].filter(Boolean));
 
-  if (isCollapsed) {
+  if (isMobile) {
+    if (shouldOpen) {
+      sidebarEl.classList.remove('collapsed');
+      if (backdropEl) {
+        backdropEl.classList.remove('hidden');
+        gsap.fromTo(
+          backdropEl,
+          { opacity: 0 },
+          { opacity: 1, duration: 0.36, ease: 'power2.inOut', clearProps: 'opacity' }
+        );
+      }
+      gsap.fromTo(
+        sidebarEl,
+        { xPercent: -100, opacity: 0.85 },
+        {
+          xPercent: 0,
+          opacity: 1,
+          duration: 0.48,
+          ease: 'power3.inOut',
+          clearProps: 'transform,opacity',
+        }
+      );
+    } else {
+      if (backdropEl && !backdropEl.classList.contains('hidden')) {
+        gsap.to(backdropEl, {
+          opacity: 0,
+          duration: 0.32,
+          ease: 'power2.inOut',
+          onComplete: () => {
+            backdropEl.classList.add('hidden');
+            gsap.set(backdropEl, { clearProps: 'opacity' });
+          },
+        });
+      }
+      gsap.to(sidebarEl, {
+        xPercent: -100,
+        opacity: 0,
+        duration: 0.38,
+        ease: 'power3.inOut',
+        onComplete: () => {
+          sidebarEl.classList.add('collapsed');
+          gsap.set(sidebarEl, { clearProps: 'transform,opacity' });
+        },
+      });
+    }
+    return;
+  }
+
+  if (backdropEl) backdropEl.classList.add('hidden');
+
+  if (shouldOpen) {
     sidebarEl.classList.remove('collapsed');
     gsap.fromTo(
       sidebarEl,
@@ -321,6 +391,12 @@ export function animateSidebarToggle(sidebarEl) {
       },
     });
   }
+}
+
+export function animateSidebarToggle(sidebarEl, backdropEl = null) {
+  if (!sidebarEl) return;
+  const shouldOpen = sidebarEl.classList.contains('collapsed');
+  setSidebarOpen(sidebarEl, backdropEl, shouldOpen);
 }
 
 export function animateToastShow(toastEl, message, durationMs = 3000) {

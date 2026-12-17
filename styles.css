@@ -152,8 +152,10 @@ button:focus-visible {
 .app-shell {
   display: flex;
   height: 100vh;
-  width: 100vw;
+  height: 100dvh;
+  width: 100%;
   background: var(--bg);
+  overflow: hidden;
 }
 
 /* Sidebar */
@@ -179,6 +181,25 @@ button:focus-visible {
   border-right: none;
   opacity: 0;
   pointer-events: none;
+}
+
+.mobile-only {
+  display: none;
+}
+
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+@media (min-width: 769px) {
+  .sidebar-backdrop {
+    display: none !important;
+  }
 }
 
 .sidebar-top {
@@ -1779,26 +1800,93 @@ button:focus-visible {
 }
 
 /* Responsive */
+@media (hover: none) {
+  .row-hover-btn {
+    opacity: 0.65;
+  }
+
+  .tree-add-btn {
+    opacity: 0.6;
+  }
+}
+
 @media (max-width: 768px) {
+  .mobile-only {
+    display: inline-flex;
+    align-items: center;
+  }
+
   .sidebar {
     position: fixed;
     left: 0;
     top: 0;
     bottom: 0;
     z-index: 150;
+    width: min(280px, 84vw);
+    min-width: 0;
+    max-width: 84vw;
+    height: 100vh;
+    height: 100dvh;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    transform: translateX(0);
+    transition: transform 0.28s cubic-bezier(0.45, 0, 0.55, 1), opacity 0.22s ease;
+  }
+
+  .sidebar.collapsed {
+    width: min(280px, 84vw);
+    min-width: 0;
+    border-right: 1px solid var(--line);
+    transform: translateX(-105%);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .nav-row,
+  .tree-row {
+    padding: 8px 6px;
   }
 
   .topbar {
-    padding: 0 14px;
+    padding: env(safe-area-inset-top) 14px 0;
+    height: calc(var(--topbar-height) + env(safe-area-inset-top));
+    gap: 10px;
+  }
+
+  .topbar-left {
+    gap: 10px;
+  }
+
+  .topbar-right {
+    gap: 8px;
+  }
+
+  #sync-status,
+  #sync-status + .sep {
+    display: none;
+  }
+
+  .crumb {
+    max-width: 120px;
   }
 
   .editor-scroll {
-    padding: 36px 20px 120px;
+    padding: 24px 16px calc(96px + env(safe-area-inset-bottom));
   }
 
   .page-title,
   .view-title {
     font-size: 24px;
+  }
+
+  .page-meta {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .page-meta-actions {
+    flex-wrap: wrap;
+    gap: 12px;
   }
 
   .block-handle {
@@ -1821,5 +1909,23 @@ button:focus-visible {
 
   .docs-folder-input {
     max-width: none;
+  }
+
+  .task-create-meta {
+    padding-left: 0;
+  }
+
+  .overlay {
+    padding: calc(20px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));
+  }
+
+  .toast {
+    left: 16px;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    background: #0a0a0a;
+    border: 1px solid var(--line-strong);
+    padding: 10px 14px;
+    text-align: center;
   }
 }

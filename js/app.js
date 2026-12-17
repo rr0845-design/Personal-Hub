@@ -12,10 +12,19 @@ import {
   animateOverlayClose,
   animatePopoverOpen,
   animateSidebarToggle,
+  setSidebarOpen,
   animateToastShow,
 } from './motion.js';
 
 const $ = (id) => document.getElementById(id);
+const mobileQuery = window.matchMedia('(max-width: 768px)');
+const isMobileViewport = () => mobileQuery.matches;
+
+function closeMobileSidebar(instant = false) {
+  if (isMobileViewport() && !$('sidebar').classList.contains('collapsed')) {
+    setSidebarOpen($('sidebar'), $('sidebar-backdrop'), false, instant);
+  }
+}
 
 const store = new WorkspaceStore();
 const cloud = new CloudDriveManager(store);
@@ -93,6 +102,7 @@ const hubViews = new HubViews({
 
 function setActiveView(view) {
   activeView = view;
+  closeMobileSidebar();
 
   $('hub-canvas').classList.toggle('hidden', view !== 'hub');
   $('todo-canvas').classList.toggle('hidden', view !== 'todo');
@@ -524,6 +534,7 @@ function renderCloudState(state) {
 // ===========================================================================
 
 function openSearch() {
+  closeMobileSidebar(true);
   const el = $('search-overlay');
   closeAllOverlays(true, el);
   animateOverlayOpen(el);
@@ -593,6 +604,7 @@ function renderSearchResults(query) {
 }
 
 function openTrash() {
+  closeMobileSidebar(true);
   const el = $('trash-overlay');
   closeAllOverlays(true, el);
   animateOverlayOpen(el);
@@ -647,6 +659,7 @@ function renderTrashList() {
 }
 
 function openCloudPanel() {
+  closeMobileSidebar(true);
   const el = $('cloud-overlay');
   closeAllOverlays(true, el);
   animateOverlayOpen(el);
@@ -662,6 +675,7 @@ let folderReqSeq = 0;
 let folderSearchTimer = null;
 
 function openFolderPicker() {
+  closeMobileSidebar(true);
   const st = cloud.getState();
   if (!st.gdriveConnected && !st.demoMode) {
     showToast('กรุณาเชื่อมต่อ Google ก่อนปักหมุดโฟลเดอร์');
@@ -855,7 +869,22 @@ function bindEvents() {
     setActiveView(activeView === 'stream' ? 'note' : 'stream');
   });
   $('btn-trash-toggle').addEventListener('click', openTrash);
-  $('btn-toggle-sidebar').addEventListener('click', () => animateSidebarToggle($('sidebar')));
+  $('btn-toggle-sidebar').addEventListener('click', () =>
+    animateSidebarToggle($('sidebar'), $('sidebar-backdrop'))
+  );
+  if ($('btn-close-sidebar')) {
+    $('btn-close-sidebar').addEventListener('click', () =>
+      setSidebarOpen($('sidebar'), $('sidebar-backdrop'), false)
+    );
+  }
+  if ($('sidebar-backdrop')) {
+    $('sidebar-backdrop').addEventListener('click', () =>
+      setSidebarOpen($('sidebar'), $('sidebar-backdrop'), false)
+    );
+  }
+  mobileQuery.addEventListener('change', (e) => {
+    setSidebarOpen($('sidebar'), $('sidebar-backdrop'), !e.matches, true);
+  });
 
   // Topbar Cloud & Sync
   $('btn-cloud-panel').addEventListener('click', openCloudPanel);
@@ -1172,7 +1201,7 @@ function bindEvents() {
       else closeAllOverlays();
     } else if (isMod && e.key === '\\') {
       e.preventDefault();
-      animateSidebarToggle($('sidebar'));
+      animateSidebarToggle($('sidebar'), $('sidebar-backdrop'));
     } else if (isMod && e.key.toLowerCase() === 's') {
       e.preventDefault();
       if (cloud.mode === 'local') {
@@ -1182,6 +1211,7 @@ function bindEvents() {
       }
     } else if (e.key === 'Escape') {
       closeAllOverlays();
+      closeMobileSidebar();
     }
   });
 }
@@ -1230,6 +1260,9 @@ function formatShortDate(ts) {
 // Boot into Today Hub
 initMotion();
 bindEvents();
+if (isMobileViewport()) {
+  setSidebarOpen($('sidebar'), $('sidebar-backdrop'), false, true);
+}
 setActiveView('hub');
 animateAppBoot();
 renderCloudState(cloud.getState());

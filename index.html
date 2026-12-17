@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta
     http-equiv="Content-Security-Policy"
@@ -34,6 +34,7 @@
         <div class="sidebar-top-actions">
           <button id="btn-search-sidebar" class="text-btn muted" title="ค้นหาทั้งหมด (⌘K)">ค้นหา</button>
           <button id="btn-new-page" class="text-btn muted" title="สร้างหน้าบันทึกใหม่">+ หน้า</button>
+          <button id="btn-close-sidebar" class="text-btn muted mobile-only" aria-label="ปิดเมนู" title="ปิดเมนู">✕</button>
         </div>
       </div>
 
@@ -80,6 +81,7 @@
         </div>
       </div>
     </aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
 
     <!-- Main Workspace -->
     <div class="main-column">

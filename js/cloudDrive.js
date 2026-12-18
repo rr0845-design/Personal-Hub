@@ -5,7 +5,7 @@
 //    - Google Drive API (Sync workspace JSON + Browse/Read Google Docs, .md, .txt)
 //    - Google Calendar API (Read calendars/events + Quick-add events)
 
-import { sanitizeHttpUrl } from './store.js';
+import { sanitizeHttpUrl } from './store.js?v=5';
 
 const CLOUD_SETTINGS_KEY = 'personal_notion_cloud_settings_v1';
 const GOOGLE_TOKEN_CACHE_KEY = 'personal_hub_google_token_v1';
@@ -111,9 +111,11 @@ export class CloudDriveManager {
     try {
       saved = JSON.parse(localStorage.getItem(CLOUD_SETTINGS_KEY) || '{}');
     } catch (_) {}
+    const savedFilename =
+      saved.filename === 'my-notion-workspace.json' ? 'my-workspace.json' : saved.filename;
     return {
       clientId: saved.clientId || cfg.GOOGLE_CLIENT_ID || '',
-      filename: saved.filename || cfg.DEFAULT_DRIVE_FILENAME || 'my-notion-workspace.json',
+      filename: savedFilename || cfg.DEFAULT_DRIVE_FILENAME || 'my-workspace.json',
       folderName: saved.folderName || cfg.DEFAULT_DRIVE_FOLDER || 'Personal Notion',
       docsFolder: saved.docsFolder ?? cfg.DEFAULT_DOCS_FOLDER ?? '',
       driveFileId: saved.driveFileId || null,
@@ -348,7 +350,7 @@ export class CloudDriveManager {
       throw new Error('เบราว์เซอร์นี้ไม่รองรับการสร้างไฟล์ตรง (ใช้ Chrome / Edge / Arc หรือใช้ Google ออนไลน์)');
     }
     const handle = await window.showSaveFilePicker({
-      suggestedName: this.settings.filename || 'my-notion-workspace.json',
+      suggestedName: this.settings.filename || 'my-workspace.json',
       types: [{ description: 'Personal Hub Workspace (.json)', accept: { 'application/json': ['.json'] } }],
     });
     if (!handle) return;
@@ -453,7 +455,7 @@ export class CloudDriveManager {
 
   async connectGoogle(clientId, filename, docsFolder = '', workerUrl = undefined) {
     const cleanId = (clientId || '').trim();
-    const cleanFile = (filename || 'my-notion-workspace.json').trim();
+    const cleanFile = (filename || 'my-workspace.json').trim();
     const cleanWorkerUrl = workerUrl !== undefined ? normalizeWorkerUrl(workerUrl) : this.settings.workerUrl;
 
     if (!cleanId) {
@@ -806,7 +808,7 @@ export class CloudDriveManager {
       } else {
         const folderId = await this.ensureDriveFolder();
         const metadata = {
-          name: this.settings.filename || 'my-notion-workspace.json',
+          name: this.settings.filename || 'my-workspace.json',
           mimeType: 'application/json',
           parents: [folderId],
         };
@@ -1543,7 +1545,16 @@ function getDemoDocs() {
           <li>สามารถปักหมุดไฟล์ที่อ่านบ่อย หรือคัดลอกเนื้อหาเข้ามาเก็บเป็นหน้าโน้ตส่วนตัวได้ในคลิกเดียว</li>
         </ul>
       `,
-      demoPlain: 'สรุปข่าวประจำวัน — ประเด็นสำคัญวันนี้ ตัวอย่างการเปิดอ่านไฟล์ข่าวจาก Google Docs ในโหมดพื้นหลังสีดำ',
+      demoPlain: [
+        '## ประเด็นสำคัญวันนี้',
+        'ตัวอย่างการเปิดอ่านไฟล์ข่าวจาก Google Docs ในโหมดพื้นหลังสีดำ ไร้ขอบ โฟกัสเฉพาะเนื้อหาอย่างสบายตา',
+        '---',
+        '### 1. แนวโน้มเครื่องมือจัดการงานส่วนตัว',
+        'ผู้ใช้จำนวนมากเริ่มรวมศูนย์ To-Do, ปฏิทิน และเอกสารข่าวไว้ในหน้าเดียวเพื่อลดการสลับแท็บไปมา',
+        '### 2. การเชื่อมต่อ Google Drive & Calendar',
+        '- เมื่อเชื่อมต่อ Google OAuth 2.0 แล้ว ไฟล์ Google Docs จริงของคุณจะขึ้นมาให้คลิกอ่านตรงนี้ทันที',
+        '- สามารถปักหมุดไฟล์ที่อ่านบ่อย หรือคัดลอกเนื้อหาเข้ามาเก็บเป็นหน้าโน้ตส่วนตัวได้ในคลิกเดียว',
+      ].join('\n'),
     },
     {
       id: 'demo_doc_2',
@@ -1560,7 +1571,13 @@ function getDemoDocs() {
           <li>สำรองข้อมูลขึ้น Google Drive อัตโนมัติ</li>
         </ul>
       `,
-      demoPlain: 'บันทึกการประชุมและรายการติดตามงาน',
+      demoPlain: [
+        '## รายการติดตามผล',
+        'เอกสารตัวอย่างจาก Google Docs ที่ถูกดึงมาแสดงแบบเรียบง่ายไม่มีสไตล์รบกวนสายตา',
+        '- ตรวจสอบกำหนดส่งงานใน Google Calendar',
+        '- อัปเดตรายการ To-Do ประจำสัปดาห์',
+        '- สำรองข้อมูลขึ้น Google Drive อัตโนมัติ',
+      ].join('\n'),
     },
   ];
 }

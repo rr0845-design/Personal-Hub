@@ -292,6 +292,7 @@ export function animatePopoverOpen(el) {
 
 export function setSidebarOpen(sidebarEl, backdropEl, shouldOpen, instant = false) {
   if (!sidebarEl) return;
+  sidebarEl.dataset.sidebarOpen = shouldOpen ? 'true' : 'false';
   const isMobile =
     typeof window !== 'undefined' &&
     window.matchMedia &&
@@ -365,13 +366,15 @@ export function setSidebarOpen(sidebarEl, backdropEl, shouldOpen, instant = fals
   if (backdropEl) backdropEl.classList.add('hidden');
 
   if (shouldOpen) {
+    const sidebarWidth =
+      parseInt(getComputedStyle(document.documentElement).getPropertyValue('--sidebar-width'), 10) || 248;
     sidebarEl.classList.remove('collapsed');
     gsap.fromTo(
       sidebarEl,
       { width: 0, minWidth: 0, opacity: 0 },
       {
-        width: 248,
-        minWidth: 248,
+        width: sidebarWidth,
+        minWidth: sidebarWidth,
         opacity: 1,
         duration: 0.68,
         ease: 'power3.inOut',
@@ -395,8 +398,11 @@ export function setSidebarOpen(sidebarEl, backdropEl, shouldOpen, instant = fals
 
 export function animateSidebarToggle(sidebarEl, backdropEl = null) {
   if (!sidebarEl) return;
-  const shouldOpen = sidebarEl.classList.contains('collapsed');
-  setSidebarOpen(sidebarEl, backdropEl, shouldOpen);
+  const currentlyOpen =
+    sidebarEl.dataset.sidebarOpen !== undefined
+      ? sidebarEl.dataset.sidebarOpen === 'true'
+      : !sidebarEl.classList.contains('collapsed');
+  setSidebarOpen(sidebarEl, backdropEl, !currentlyOpen);
 }
 
 export function animateToastShow(toastEl, message, durationMs = 3000) {

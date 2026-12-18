@@ -1220,7 +1220,7 @@ button:focus-visible {
 .toast {
   position: fixed;
   right: 24px;
-  bottom: 22px;
+  bottom: calc(22px + env(safe-area-inset-bottom));
   z-index: 400;
   background: var(--bg);
   border-top: 1px solid var(--line-strong);
@@ -1800,17 +1800,268 @@ button:focus-visible {
 }
 
 /* Responsive */
-@media (hover: none) {
-  .row-hover-btn {
-    opacity: 0.65;
+/* Touch / iPad ergonomics: matches even when Apple Pencil Hover or external keyboard reports pointer: fine */
+@media (any-pointer: coarse), (hover: none) {
+  :root {
+    --topbar-height: 60px;
+    --sidebar-width: 300px;
+  }
+
+  html,
+  body {
+    font-size: 18px;
+    line-height: 1.8;
+  }
+
+  .text-btn {
+    font-size: 16px;
+    padding: 10px 6px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  #btn-toggle-sidebar {
+    font-size: 22px;
+    padding: 8px 10px;
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  #btn-page-actions {
+    font-size: 20px;
+    padding: 8px 10px;
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  .workspace-name {
+    font-size: 18px;
+  }
+
+  .topbar {
+    padding: env(safe-area-inset-top) 22px 0;
+    height: calc(var(--topbar-height) + env(safe-area-inset-top));
+  }
+
+  .sidebar-top {
+    padding: env(safe-area-inset-top) 18px 0;
+    height: calc(var(--topbar-height) + env(safe-area-inset-top));
+  }
+
+  .topbar-right {
+    gap: 12px;
+  }
+
+  .breadcrumbs {
+    font-size: 15.5px;
+  }
+
+  .sync-status {
+    font-size: 13.5px;
+  }
+
+  .hub-nav {
+    padding: 14px 16px;
+    gap: 4px;
+  }
+
+  .nav-row {
+    padding: 12px 10px;
+    min-height: 48px;
+    font-size: 17px;
+  }
+
+  .nav-count {
+    font-size: 14px;
+  }
+
+  .sidebar-section-label {
+    font-size: 13.5px;
+  }
+
+  .tree-row {
+    padding: 11px 8px;
+    min-height: 46px;
+    font-size: 16.5px;
+    gap: 8px;
+  }
+
+  .tree-toggle {
+    width: 32px;
+    height: 32px;
+    font-size: 14px;
   }
 
   .tree-add-btn {
-    opacity: 0.6;
+    opacity: 0.65;
+    min-width: 38px;
+    min-height: 38px;
+    font-size: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .sidebar-footer-row {
+    padding: 14px 18px calc(14px + env(safe-area-inset-bottom));
+  }
+
+  .page-title,
+  .view-title {
+    font-size: 36px;
+  }
+
+  .view-subtitle {
+    font-size: 14.5px;
+  }
+
+  .section-rule-label,
+  .section-rule-action {
+    font-size: 14.5px;
+  }
+
+  .hub-row {
+    padding: 13px 0;
+    min-height: 48px;
+  }
+
+  .hub-row-title,
+  .task-text,
+  .event-title {
+    font-size: 17.5px;
+  }
+
+  .hub-row-meta,
+  .event-time {
+    font-size: 14px;
+  }
+
+  .task-row {
+    padding: 12px 0;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .todo-toggle {
+    font-size: 18px;
+    padding: 8px 10px 8px 2px;
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .row-hover-btn {
+    opacity: 0.7;
+    font-size: 15px;
+    padding: 8px 10px;
+    min-width: 40px;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .folder-unpin-btn {
+    font-size: 16px;
+    padding: 6px;
+    min-width: 36px;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .divider-delete {
+    opacity: 0.65;
+    font-size: 15px;
+    padding: 8px 10px;
+    min-width: 38px;
+    min-height: 38px;
+  }
+
+  .subpage-link {
+    font-size: 17.5px;
+    padding: 8px 0;
+    min-height: 44px;
+  }
+
+  .page-meta {
+    font-size: 14px;
+  }
+
+  .page-meta-actions {
+    gap: 14px;
+  }
+
+  .block-handle {
+    display: none;
+  }
+
+  .bare-input,
+  .inline-add-input,
+  .field-input {
+    font-size: 17px;
+    padding: 10px 0;
+  }
+
+  .bare-meta-input,
+  .bare-select {
+    font-size: 15px;
+    padding: 8px 6px;
+    min-height: 40px;
+  }
+
+  .field-label {
+    font-size: 13.5px;
+  }
+
+  .floating-menu {
+    min-width: 280px;
+    padding: 8px 0;
+  }
+
+  .menu-item {
+    padding: 14px 20px;
+    min-height: 48px;
+    font-size: 16.5px;
+  }
+
+  .menu-item-hint {
+    font-size: 13px;
+  }
+
+  .list-item {
+    padding: 16px 0;
+    min-height: 52px;
+  }
+
+  .list-item-title {
+    font-size: 17px;
+  }
+
+  .list-item-snippet {
+    font-size: 14px;
+  }
+
+  .stylus-fab {
+    right: 24px;
+    bottom: calc(28px + env(safe-area-inset-bottom));
+    padding: 6px 16px;
+    border: 1px solid var(--line-strong);
   }
 }
 
 @media (max-width: 768px) {
+  html,
+  body {
+    font-size: 16px;
+  }
+
   .mobile-only {
     display: inline-flex;
     align-items: center;
@@ -1827,10 +2078,23 @@ button:focus-visible {
     max-width: 84vw;
     height: 100vh;
     height: 100dvh;
-    padding-top: env(safe-area-inset-top);
-    padding-bottom: env(safe-area-inset-bottom);
     transform: translateX(0);
     transition: transform 0.28s cubic-bezier(0.45, 0, 0.55, 1), opacity 0.22s ease;
+  }
+
+  .sidebar-top {
+    padding: env(safe-area-inset-top) 14px 0;
+    height: calc(var(--topbar-height) + env(safe-area-inset-top));
+  }
+
+  #btn-toggle-sidebar,
+  #btn-close-sidebar {
+    min-width: 40px;
+    min-height: 40px;
+    font-size: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .sidebar.collapsed {
@@ -1861,6 +2125,12 @@ button:focus-visible {
     gap: 8px;
   }
 
+  .topbar-right .text-btn {
+    font-size: 14.5px;
+    padding: 8px 4px;
+    min-height: 40px;
+  }
+
   #sync-status,
   #sync-status + .sep {
     display: none;
@@ -1876,7 +2146,7 @@ button:focus-visible {
 
   .page-title,
   .view-title {
-    font-size: 24px;
+    font-size: 26px;
   }
 
   .page-meta {

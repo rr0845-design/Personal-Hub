@@ -1,9 +1,9 @@
 // Personal Hub Views — Today Overview, To-Do Hub, Google Calendar, Google Docs Reader
 // All strictly pure black (#000000), borderless typography, separated by crisp hairline rules.
 
-import { escapeHtml, sanitizeHttpUrl, todayISO } from './store.js';
-import { cleanGoogleDocHtml } from './cloudDrive.js';
-import { animateViewEnter, animateListRefresh } from './motion.js';
+import { escapeHtml, sanitizeHttpUrl, todayISO } from './store.js?v=5';
+import { cleanGoogleDocHtml } from './cloudDrive.js?v=5';
+import { animateViewEnter, animateListRefresh } from './motion.js?v=5';
 
 export class HubViews {
   constructor({ store, cloud, onNavigateView, onOpenPage, onOpenCloud, onOpenFolderPicker, onToast, onRefreshChrome }) {
@@ -992,7 +992,14 @@ export class HubViews {
       return;
     }
 
-    const events = this.cloud.eventsCache || [];
+    const rangeStart = new Date();
+    rangeStart.setHours(0, 0, 0, 0);
+    const rangeEnd = rangeStart.getTime() + this.calendarDays * 86400000;
+    const events = (this.cloud.eventsCache || []).filter((ev) => {
+      const raw = ev.start?.dateTime || ev.start?.date || '';
+      const t = raw.length === 10 ? Date.parse(`${raw}T00:00:00`) : Date.parse(raw);
+      return !Number.isNaN(t) && t >= rangeStart.getTime() && t < rangeEnd;
+    });
     if (events.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'muted-line';

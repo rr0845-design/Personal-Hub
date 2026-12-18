@@ -1,7 +1,7 @@
 // Borderless Block Editor — Notion-like editing on pure black with hairline dividers
 
-import { createBlock, escapeHtml, sanitizeInlineHtml, stripHtml } from './store.js';
-import { animatePopoverOpen, animateHairlineDraw } from './motion.js';
+import { createBlock, escapeHtml, sanitizeInlineHtml, stripHtml } from './store.js?v=5';
+import { animatePopoverOpen, animateHairlineDraw } from './motion.js?v=5';
 
 export const SLASH_COMMANDS = [
   { type: 'paragraph', label: 'ข้อความธรรมดา', hint: 'text', keywords: 'text paragraph ข้อความ' },
@@ -842,10 +842,11 @@ export class BlockEditor {
     if (idx === -1) return;
 
     const block = this.blocks[idx];
-    // Strip the "/query" trigger only when opened via typing "/"
+    // Strip trailing contentEditable sentinels and the "/query" trigger when opened via typing "/"
+    const rawText = (block.text || '').replace(/(?:<br\s*\/?>|\u00a0|&nbsp;)+$/gi, '');
     const stripped = fromStylus
-      ? (block.text || '').trim()
-      : (block.text || '').replace(/(?:^|\s)\/[^\s/<]*$/, '').trim();
+      ? rawText.trim()
+      : rawText.replace(/(?:^|\s|&nbsp;|<br\s*\/?>)\/[^\s/<]*$/i, '').trim();
 
     if (cmd.type === 'divider') {
       if (stripped) {
@@ -904,23 +905,11 @@ export class BlockEditor {
   }
 
   // =========================================================================
-  // Apple Pencil (Pro) & S Pen Gesture Triggers for '/' Command Menu
+  // Passive Stylus Detection (no automatic popups while handwriting)
   // =========================================================================
 
   attachStylusGestures() {
-    let longPressTimer = null;
-    let pressStart = null;
-    let lastPenTime = 0;
-    let lastButtonTrigger = 0;
-
-    // Apple Pencil Pro Barrel Roll flick tracking
-    let lastTwist = null;
-    let twistAccum = 0;
-    let twistWindowStart = 0;
-    let lastRollTrigger = 0;
-
     const notifyStylus = () => {
-      lastPenTime = Date.now();
       if (!this.stylusDetected) {
         this.stylusDetected = true;
         this.onStylusDetected();
@@ -932,101 +921,6 @@ export class BlockEditor {
     });
     document.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'pen') notifyStylus();
-    });
-
-    const clearLongPress = () => {
-      clearTimeout(longPressTimer);
-      longPressTimer = null;
-      pressStart = null;
-    };
-
-    this.container.addEventListener('pointerdown', (e) => {
-      if (e.pointerType !== 'pen') return;
-      notifyStylus();
-
-      const targetWrapper = e.target.closest?.('.block-wrapper');
-      const blockId = targetWrapper?.dataset?.id || this.lastActiveBlockId;
-
-      // S Pen side button held on pointerdown -> instant '/' command menu
-      if ((e.buttons & 2) !== 0 || (e.buttons & 32) !== 0 || e.button === 5) {
-        e.preventDefault();
-        clearLongPress();
-        lastButtonTrigger = Date.now();
-        this.openSlashMenuAt(blockId, e.clientX, e.clientY);
-        return;
-      }
-
-      // Apple Pencil / S Pen long-press (~420ms without dragging) -> '/' command menu
-      clearLongPress();
-      pressStart = { x: e.clientX, y: e.clientY, blockId };
-      longPressTimer = setTimeout(() => {
-        if (!pressStart) return;
-        const { x, y, blockId: bId } = pressStart;
-        pressStart = null;
-        this.openSlashMenuAt(bId, x, y);
-      }, 420);
-    });
-
-    this.container.addEventListener('pointermove', (e) => {
-      if (e.pointerType !== 'pen') return;
-      notifyStylus();
-
-      if (pressStart && Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y) >= 10) {
-        clearLongPress();
-      }
-
-      const targetWrapper = e.target.closest?.('.block-wrapper');
-      const blockId = targetWrapper?.dataset?.id || this.lastActiveBlockId;
-
-      // S Pen side button pressed while hovering/moving
-      if (((e.buttons & 2) !== 0 || (e.buttons & 32) !== 0) && Date.now() - lastButtonTrigger > 500) {
-        e.preventDefault();
-        clearLongPress();
-        lastButtonTrigger = Date.now();
-        this.openSlashMenuAt(blockId, e.clientX, e.clientY);
-        return;
-      }
-
-      // Apple Pencil Pro Barrel Roll flick while hovering over editor
-      if (e.buttons === 0 && Number.isFinite(e.twist) && e.twist > 0) {
-        const now = Date.now();
-        if (now - lastRollTrigger < 1200) {
-          lastTwist = e.twist;
-          return;
-        }
-        if (lastTwist === null || now - twistWindowStart > 380) {
-          lastTwist = e.twist;
-          twistAccum = 0;
-          twistWindowStart = now;
-          return;
-        }
-        let delta = e.twist - lastTwist;
-        if (delta > 180) delta -= 360;
-        if (delta < -180) delta += 360;
-        lastTwist = e.twist;
-        twistAccum += delta;
-
-        if (Math.abs(twistAccum) >= 75) {
-          twistAccum = 0;
-          lastRollTrigger = now;
-          this.openSlashMenuAt(blockId, e.clientX, e.clientY);
-        }
-      }
-    });
-
-    this.container.addEventListener('pointerup', clearLongPress);
-    this.container.addEventListener('pointercancel', clearLongPress);
-
-    // Suppress native context menu when S Pen button triggers '/' palette
-    this.container.addEventListener('contextmenu', (e) => {
-      if (Date.now() - lastPenTime < 500) {
-        e.preventDefault();
-        const blockId = e.target.closest?.('.block-wrapper')?.dataset?.id || this.lastActiveBlockId;
-        if (Date.now() - lastButtonTrigger > 300) {
-          lastButtonTrigger = Date.now();
-          this.openSlashMenuAt(blockId, e.clientX, e.clientY);
-        }
-      }
     });
   }
 

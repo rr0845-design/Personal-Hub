@@ -6,19 +6,26 @@
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' https://accounts.google.com https://apis.google.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://www.googleapis.com https://tasks.googleapis.com https://accounts.google.com https://oauth2.googleapis.com https://*.workers.dev http://localhost:8787 http://127.0.0.1:8787; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self';"
+    content="default-src 'self'; script-src 'self' https://accounts.google.com https://apis.google.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://www.googleapis.com https://tasks.googleapis.com https://accounts.google.com https://oauth2.googleapis.com https://*.workers.dev http://localhost:8787 http://127.0.0.1:8787; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';"
   />
   <title>Personal Hub</title>
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Personal Hub" />
+  <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="apple-touch-icon" href="./favicon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
     href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css" />
-  <script src="./config.js"></script>
+  <link rel="stylesheet" href="./styles.css?v=5" />
+  <script src="./config.js?v=5"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
   <!-- Google Identity Services (loaded asynchronously; app works offline too) -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -137,7 +144,7 @@
             <div class="page-meta">
               <span id="page-updated"></span>
               <div class="page-meta-actions">
-                <button id="btn-open-slash" class="text-btn muted" title="เปิดเมนูเลือกบล็อก (/ หรือแตะปากกาค้าง)">
+                <button id="btn-open-slash" class="text-btn muted" title="เปิดเมนูเลือกบล็อก (หรือพิมพ์ /)">
                   / คำสั่ง
                 </button>
                 <button id="btn-insert-page-break" class="text-btn muted" title="แทรกเส้นคั่นหน้า">
@@ -231,7 +238,7 @@
   <div id="cloud-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Google & Cloud Sync">
     <div class="overlay-inner cloud-inner">
       <div class="overlay-header">
-        <span class="overlay-title">Google Workspace &amp; Cloud Drive</span>
+        <span class="overlay-title">Google / Cloud</span>
         <button id="btn-close-cloud" class="text-btn muted">ESC</button>
       </div>
       <div class="hairline-h"></div>
@@ -254,9 +261,9 @@
 
         <!-- Method 1: Direct Google OAuth (Drive + Tasks + Docs + Calendar) -->
         <section class="cloud-section">
-          <div class="section-heading">1. เชื่อมต่อ Google (Drive + Tasks + Docs + Calendar · แนะนำสำหรับ GitHub Pages)</div>
+          <div class="section-heading">1. เชื่อมต่อ Google</div>
           <p class="section-desc">
-            เชื่อมต่อครั้งเดียวเพื่อซิงค์โน้ตบน Google Drive, จัดการรายการงานใน Google Tasks, อ่านไฟล์ข่าว/เอกสารจาก Google Docs และดูกิจกรรมจาก Google Calendar
+            เชื่อมต่อบัญชี Google ครั้งเดียวเพื่อซิงค์โน้ตบน Drive, จัดการงานใน Tasks, อ่านเอกสารจาก Docs และดูกิจกรรมใน Calendar (แนะนำสำหรับ GitHub Pages)
           </p>
 
           <div class="field-group">
@@ -265,7 +272,7 @@
               id="gdrive-filename"
               class="bare-input field-input"
               type="text"
-              placeholder="my-notion-workspace.json"
+              placeholder="my-workspace.json"
               autocomplete="off"
             />
           </div>
@@ -284,7 +291,7 @@
           <div id="gdrive-file-list" class="gdrive-file-list hidden"></div>
 
           <details id="gdrive-client-details" class="setup-guide">
-            <summary class="text-btn muted">ตั้งค่า Google Client ID &amp; Auth Worker</summary>
+            <summary class="text-btn muted">ตั้งค่า Client ID / Worker</summary>
             <div class="field-group">
               <label for="gdrive-client-id" class="field-label">Google OAuth Client ID</label>
               <div class="field-input-row">
@@ -299,7 +306,7 @@
               </div>
             </div>
             <div class="field-group">
-              <label for="gdrive-worker-url" class="field-label">Cloudflare Auth Worker URL (สำหรับล็อกอินค้างยาว · ไม่บังคับ)</label>
+              <label for="gdrive-worker-url" class="field-label">Auth Worker URL</label>
               <input
                 id="gdrive-worker-url"
                 class="bare-input field-input"
@@ -311,7 +318,7 @@
           </details>
 
           <details class="setup-guide">
-            <summary class="text-btn muted">วิธีสร้าง Google Client ID (เปิด Drive API + Calendar API + Tasks API)</summary>
+            <summary class="text-btn muted">คู่มือการตั้งค่า</summary>
             <ol class="guide-steps">
               <li>ไปที่ Google Cloud Console → APIs &amp; Services → Enable ทั้ง <strong>Google Drive API</strong>, <strong>Google Calendar API</strong> และ <strong>Google Tasks API</strong></li>
               <li>ไปที่ OAuth consent screen → ตั้งค่าเป็น External แล้วเพิ่มอีเมลตัวเองในช่อง <strong>Test users</strong></li>
@@ -327,9 +334,9 @@
 
         <!-- Method 2: Local Synced Cloud Drive Folder -->
         <section class="cloud-section">
-          <div class="section-heading">2. เชื่อมไฟล์ฐานข้อมูลบนโฟลเดอร์ Cloud Drive ในเครื่อง (iCloud / Google Drive Desktop)</div>
+          <div class="section-heading">2. เชื่อมไฟล์ในเครื่อง</div>
           <p class="section-desc">
-            บันทึกและโหลดรายการ To-Do กับโน้ตตรงจากไฟล์ในโฟลเดอร์ Cloud Drive บนเครื่องโดยไม่ต้องใช้ OAuth
+            บันทึกและโหลดโน้ตกับรายการงานตรงจากโฟลเดอร์ Cloud Drive บนเครื่อง (เช่น iCloud หรือ Google Drive Desktop) โดยไม่ต้องใช้ OAuth
           </p>
           <div class="cloud-actions-row">
             <button id="btn-fs-open" class="text-btn action-link">เปิดไฟล์จาก Cloud Drive</button>
@@ -346,7 +353,10 @@
 
         <!-- Method 3: Manual Backup / Restore -->
         <section class="cloud-section">
-          <div class="section-heading">3. นำเข้า / ส่งออกไฟล์ด้วยตนเอง</div>
+          <div class="section-heading">3. สำรอง / นำเข้าไฟล์</div>
+          <p class="section-desc">
+            ดาวน์โหลดไฟล์สำรอง (.json), นำเข้าข้อมูล (.json / .md) หรือล้างแคชในเบราว์เซอร์นี้
+          </p>
           <div class="cloud-actions-row">
             <button id="btn-manual-export" class="text-btn action-link">ดาวน์โหลดสำรอง (.json)</button>
             <span class="sep">/</span>
@@ -371,6 +381,6 @@
   <!-- Minimal Toast -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js"></script>
+  <script type="module" src="./js/app.js?v=5"></script>
 </body>
 </html>

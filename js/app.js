@@ -1,9 +1,9 @@
 // Main Application Controller — Personal Hub (Today, To-Do, Google Calendar, Google Docs & Notes)
 
-import { WorkspaceStore, escapeHtml, sanitizeInlineHtml, stripHtml } from './store.js';
-import { CloudDriveManager } from './cloudDrive.js';
-import { BlockEditor } from './editor.js';
-import { HubViews } from './hubViews.js';
+import { WorkspaceStore, escapeHtml, sanitizeInlineHtml, stripHtml } from './store.js?v=5';
+import { CloudDriveManager } from './cloudDrive.js?v=5';
+import { BlockEditor } from './editor.js?v=5';
+import { HubViews } from './hubViews.js?v=5';
 import {
   initMotion,
   animateAppBoot,
@@ -14,7 +14,7 @@ import {
   animateSidebarToggle,
   setSidebarOpen,
   animateToastShow,
-} from './motion.js';
+} from './motion.js?v=5';
 
 const $ = (id) => document.getElementById(id);
 const mobileQuery = window.matchMedia('(max-width: 768px)');
@@ -507,7 +507,7 @@ function renderCloudState(state) {
   if (workerInput && document.activeElement !== workerInput) workerInput.value = state.authWorkerUrl || '';
 
   const fileInput = $('gdrive-filename');
-  if (document.activeElement !== fileInput) fileInput.value = state.gdriveFilename || 'my-notion-workspace.json';
+  if (document.activeElement !== fileInput) fileInput.value = state.gdriveFilename || 'my-workspace.json';
 
   const gdConnected = state.gdriveConnected;
   $('btn-gdrive-connect').textContent = gdConnected ? 'เชื่อมต่อใหม่' : 'เชื่อมต่อ Google';
@@ -942,7 +942,7 @@ function bindEvents() {
       downloadFile(`${sanitizeFilename(active.title || 'note')}.md`, md, 'text/markdown');
       showToast('ส่งออกไฟล์ Markdown แล้ว');
     } else if (action === 'export-json') {
-      downloadFile('my-notion-workspace.json', store.exportJSON(), 'application/json');
+      downloadFile('my-workspace.json', store.exportJSON(), 'application/json');
       showToast('ดาวน์โหลดไฟล์สำรอง JSON แล้ว');
     } else if (action === 'import-file') {
       $('file-import-input').click();
@@ -1097,6 +1097,7 @@ function bindEvents() {
   $('btn-demo-toggle').addEventListener('click', () => {
     const next = !cloud.demoMode;
     cloud.enableDemoMode(next);
+    if (next) closeAllOverlays();
     showToast(next ? 'เปิดโหมดตัวอย่างแล้ว' : 'ปิดโหมดตัวอย่างแล้ว');
   });
 
@@ -1135,7 +1136,7 @@ function bindEvents() {
 
   // Manual backup / import
   $('btn-manual-export').addEventListener('click', () => {
-    downloadFile('my-notion-workspace.json', store.exportJSON(), 'application/json');
+    downloadFile('my-workspace.json', store.exportJSON(), 'application/json');
     showToast('ดาวน์โหลดไฟล์สำรองแล้ว');
   });
 
@@ -1210,6 +1211,7 @@ function bindEvents() {
         cloud.pushNow().then(() => showToast('ซิงค์ขึ้น Cloud Drive แล้ว')).catch((err) => showToast(err.message));
       }
     } else if (e.key === 'Escape') {
+      editor.closeSlashMenu();
       closeAllOverlays();
       closeMobileSidebar();
     }

@@ -1,9 +1,9 @@
 // Personal Hub Views — Today Overview, To-Do Hub, Google Calendar, Google Docs Reader
 // All strictly pure black (#000000), borderless typography, separated by crisp hairline rules.
 
-import { escapeHtml, sanitizeHttpUrl, todayISO } from './store.js?v=5';
-import { cleanGoogleDocHtml } from './cloudDrive.js?v=5';
-import { animateViewEnter, animateListRefresh } from './motion.js?v=5';
+import { escapeHtml, sanitizeHttpUrl, todayISO } from './store.js?v=6';
+import { cleanGoogleDocHtml } from './cloudDrive.js?v=6';
+import { animateViewEnter, animateListRefresh } from './motion.js?v=6';
 
 export class HubViews {
   constructor({ store, cloud, onNavigateView, onOpenPage, onOpenCloud, onOpenFolderPicker, onToast, onRefreshChrome }) {

@@ -201,6 +201,7 @@ export class WorkspaceStore {
           priority: Boolean(t.priority),
           group: typeof t.group === 'string' ? t.group : '',
           createdAt: t.createdAt || Date.now(),
+          ...(Number.isFinite(t.updatedAt) ? { updatedAt: t.updatedAt } : {}),
         }))
       : createDefaultWorkspace().tasks;
 
@@ -258,6 +259,73 @@ export class WorkspaceStore {
     this.emit(reason);
   }
 
+  mergeWorkspace(remoteRaw, reason = 'cloud-load') {
+    const remote = this.normalizeWorkspace(remoteRaw);
+    const local = this.normalizeWorkspace(this.data);
+    const wasDirty = Boolean(this.dirty);
+
+    const pageMap = new Map();
+    for (const p of remote.pages) pageMap.set(p.id, p);
+    for (const p of local.pages) {
+      const existing = pageMap.get(p.id);
+      if (!existing || (p.updatedAt || 0) >= (existing.updatedAt || 0)) {
+        pageMap.set(p.id, p);
+      }
+    }
+
+    const taskMap = new Map();
+    for (const t of remote.tasks) taskMap.set(t.id, t);
+    for (const t of local.tasks) {
+      const existing = taskMap.get(t.id);
+      const localTs = t.updatedAt ?? t.createdAt ?? 0;
+      const remoteTs = existing ? existing.updatedAt ?? existing.createdAt ?? 0 : -1;
+      if (!existing || localTs >= remoteTs) {
+        taskMap.set(t.id, t);
+      }
+    }
+
+    const dedupeById = (first, second) => {
+      const map = new Map();
+      for (const item of first) map.set(item.id, item);
+      for (const item of second) {
+        if (!map.has(item.id)) map.set(item.id, item);
+      }
+      return Array.from(map.values());
+    };
+
+    const pages = Array.from(pageMap.values());
+    const tasks = Array.from(taskMap.values());
+    const pinnedDocs = dedupeById(local.pinnedDocs, remote.pinnedDocs);
+    const pinnedFolders = dedupeById(local.pinnedFolders, remote.pinnedFolders);
+
+    const isValidActive = (id) => Boolean(id && pages.some((p) => p.id === id && !p.deleted));
+    const activePageId = isValidActive(local.activePageId)
+      ? local.activePageId
+      : isValidActive(remote.activePageId)
+        ? remote.activePageId
+        : pages.find((p) => !p.deleted)?.id || null;
+
+    this.data = {
+      version: 2,
+      updatedAt: Math.max(remote.updatedAt || 0, local.updatedAt || 0, Date.now()),
+      activePageId,
+      tasks,
+      pinnedDocs,
+      pinnedFolders,
+      pages,
+    };
+
+    if (reason === 'cloud-load' && !wasDirty) {
+      this.dirty = false;
+    }
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
+    } catch (err) {
+      console.error('Failed to cache merged workspace:', err);
+    }
+    this.emit(reason);
+  }
+
   exportJSON() {
     return JSON.stringify(this.data, null, 2);
   }
@@ -292,6 +360,7 @@ export class WorkspaceStore {
     const t = this.data.tasks.find((x) => x.id === taskId);
     if (!t) return;
     t.done = !t.done;
+    t.updatedAt = Date.now();
     this.saveLocal('task-edit');
   }
 
@@ -299,13 +368,14 @@ export class WorkspaceStore {
     const t = this.data.tasks.find((x) => x.id === taskId);
     if (!t) return;
     t.priority = !t.priority;
+    t.updatedAt = Date.now();
     this.saveLocal('task-edit');
   }
 
   updateTask(taskId, patch) {
     const t = this.data.tasks.find((x) => x.id === taskId);
     if (!t) return;
-    Object.assign(t, patch);
+    Object.assign(t, patch, { updatedAt: Date.now() });
     this.saveLocal('task-edit');
   }
 

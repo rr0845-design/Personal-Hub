@@ -1,9 +1,9 @@
 // Main Application Controller — Personal Hub (Today, To-Do, Google Calendar, Google Docs & Notes)
 
-import { WorkspaceStore, escapeHtml, sanitizeInlineHtml, stripHtml } from './store.js?v=5';
-import { CloudDriveManager } from './cloudDrive.js?v=5';
-import { BlockEditor } from './editor.js?v=5';
-import { HubViews } from './hubViews.js?v=5';
+import { WorkspaceStore, escapeHtml, sanitizeInlineHtml, stripHtml } from './store.js?v=6';
+import { CloudDriveManager } from './cloudDrive.js?v=6';
+import { BlockEditor } from './editor.js?v=6';
+import { HubViews } from './hubViews.js?v=6';
 import {
   initMotion,
   animateAppBoot,
@@ -14,7 +14,7 @@ import {
   animateSidebarToggle,
   setSidebarOpen,
   animateToastShow,
-} from './motion.js?v=5';
+} from './motion.js?v=6';
 
 const $ = (id) => document.getElementById(id);
 const mobileQuery = window.matchMedia('(max-width: 768px)');
@@ -195,7 +195,7 @@ function renderAll(reason = 'init') {
   // Note editor view
   const page = store.getActivePage();
   renderPageHeader(page, reason);
-  if (['init', 'navigate', 'page-create', 'cloud-load', 'import', 'trash', 'restore', 'task-edit'].includes(reason)) {
+  if (['init', 'navigate', 'page-create', 'cloud-load', 'cloud-merge', 'import', 'trash', 'restore', 'task-edit'].includes(reason)) {
     editor.loadPage(page);
   }
 }
@@ -1274,6 +1274,34 @@ cloud.init().then(() => {
       hubViews.refreshTasks(true),
       hubViews.refreshCalendar(true),
       hubViews.refreshDocs(true),
+    ]);
+  }
+});
+
+// Pull latest updates from Google Drive (e.g., edits made via Gemini MCP) when returning to tab
+let lastVisibilitySyncAt = 0;
+let lastGoogleRefreshAt = 0;
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible') return;
+  const now = Date.now();
+  if (now - lastVisibilitySyncAt < 10_000) return;
+
+  const st = cloud.getState();
+  if (cloud.mode !== 'gdrive' || !st.gdriveConnected || cloud.isSyncing) return;
+  lastVisibilitySyncAt = now;
+
+  try {
+    const updated = await cloud.pullFromGoogleDrive({ mergeIfDirty: true, silent: true });
+    if (updated) {
+      showToast('ซิงค์ข้อมูลล่าสุดจาก Google Drive แล้ว');
+    }
+  } catch (_) {}
+
+  if (now - lastGoogleRefreshAt >= 30_000) {
+    lastGoogleRefreshAt = now;
+    Promise.allSettled([
+      hubViews.refreshTasks(true),
+      hubViews.refreshCalendar(true),
     ]);
   }
 });

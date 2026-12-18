@@ -5,7 +5,7 @@
 //    - Google Drive API (Sync workspace JSON + Browse/Read Google Docs, .md, .txt)
 //    - Google Calendar API (Read calendars/events + Quick-add events)
 
-import { sanitizeHttpUrl } from './store.js?v=5';
+import { sanitizeHttpUrl } from './store.js?v=6';
 
 const CLOUD_SETTINGS_KEY = 'personal_notion_cloud_settings_v1';
 const GOOGLE_TOKEN_CACHE_KEY = 'personal_hub_google_token_v1';
@@ -47,11 +47,13 @@ export class CloudDriveManager {
     this.settings = this.loadSettings();
     this.accessToken = null;
     this.tokenExpiresAt = 0;
+    this.remoteModifiedTime = null;
     this.sessionToken = null;
     this._refreshPromise = null;
     this.tokenClient = null;
     this.driveFolderId = null;
     this.driveFileId = this.settings.driveFileId || null;
+    this.remoteModifiedTime = null;
 
     // Cached Google Workspace data (Docs + Calendar + Tasks)
     this.docsCache = [];
@@ -746,18 +748,29 @@ export class CloudDriveManager {
 
   async selectDriveFile(fileId, fileName) {
     this.driveFileId = fileId;
+    this.remoteModifiedTime = null;
     this.saveSettings({ driveFileId: fileId, filename: fileName });
     this.mode = 'gdrive';
     await this.pullFromGoogleDrive();
   }
 
-  async pullFromGoogleDrive() {
+  async fetchDriveFileMeta(fileId) {
+    const res = await this.googleFetch(
+      `${DRIVE_FILES_API}/${encodeURIComponent(fileId)}?fields=id,name,modifiedTime`
+    );
+    return res.json();
+  }
+
+  async pullFromGoogleDrive({ mergeIfDirty = false, silent = false } = {}) {
     this.isSyncing = true;
-    this.status = 'syncing';
-    this.lastError = '';
-    this.emit();
+    if (!silent) {
+      this.status = 'syncing';
+      this.lastError = '';
+      this.emit();
+    }
 
     try {
+      let meta = null;
       if (!this.driveFileId) {
         const found = await this.findDriveWorkspaceFile(this.settings.filename);
         if (!found) {
@@ -765,6 +778,12 @@ export class CloudDriveManager {
         }
         this.driveFileId = found.id;
         this.saveSettings({ driveFileId: found.id });
+        meta = found;
+      } else {
+        meta = await this.fetchDriveFileMeta(this.driveFileId);
+        if (silent && this.remoteModifiedTime && meta.modifiedTime === this.remoteModifiedTime) {
+          return false;
+        }
       }
 
       const res = await this.googleFetch(`${DRIVE_FILES_API}/${this.driveFileId}?alt=media`);
@@ -774,16 +793,23 @@ export class CloudDriveManager {
         throw new Error('ไฟล์บน Google Drive ไม่ใช่รูปแบบของ Personal Hub');
       }
 
-      this.store.replaceWorkspace(parsed, 'cloud-load');
-      this.status = 'synced';
+      if (mergeIfDirty && this.store.dirty) {
+        this.store.mergeWorkspace(parsed, 'cloud-load');
+      } else {
+        this.store.replaceWorkspace(parsed, 'cloud-load');
+      }
+      this.remoteModifiedTime = meta?.modifiedTime || null;
+      this.status = this.store.dirty ? 'unsaved' : 'synced';
       this.lastSyncAt = Date.now();
       this.lastMessage = `ดึงข้อมูลจาก Google Drive (${this.settings.filename}) แล้ว`;
       this.emit();
       return true;
     } catch (err) {
-      this.status = 'error';
-      this.lastError = err.message || 'ดึงข้อมูลจาก Google Drive ไม่สำเร็จ';
-      this.emit();
+      if (!silent) {
+        this.status = 'error';
+        this.lastError = err.message || 'ดึงข้อมูลจาก Google Drive ไม่สำเร็จ';
+        this.emit();
+      }
       throw err;
     } finally {
       this.isSyncing = false;
@@ -797,15 +823,34 @@ export class CloudDriveManager {
     this.emit();
 
     try {
-      const payload = this.store.exportJSON();
-
       if (this.driveFileId) {
-        await this.googleFetch(`${DRIVE_UPLOAD_API}/${this.driveFileId}?uploadType=media`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json; charset=UTF-8' },
-          body: payload,
-        });
+        // Check if Drive was modified externally (e.g., by Gemini MCP) before overwriting
+        if (this.remoteModifiedTime) {
+          const meta = await this.fetchDriveFileMeta(this.driveFileId);
+          if (meta.modifiedTime && meta.modifiedTime !== this.remoteModifiedTime) {
+            const remoteRes = await this.googleFetch(`${DRIVE_FILES_API}/${this.driveFileId}?alt=media`);
+            const remoteParsed = JSON.parse(await remoteRes.text());
+            if (remoteParsed && Array.isArray(remoteParsed.pages)) {
+              this.store.mergeWorkspace(remoteParsed, 'cloud-merge');
+            }
+          }
+        }
+
+        const payload = this.store.exportJSON();
+        const patchRes = await this.googleFetch(
+          `${DRIVE_UPLOAD_API}/${this.driveFileId}?uploadType=media&fields=id,modifiedTime`,
+          {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+            body: payload,
+          }
+        );
+        const patched = await patchRes.json().catch(() => ({}));
+        if (patched.modifiedTime) {
+          this.remoteModifiedTime = patched.modifiedTime;
+        }
       } else {
+        const payload = this.store.exportJSON();
         const folderId = await this.ensureDriveFolder();
         const metadata = {
           name: this.settings.filename || 'my-workspace.json',
@@ -822,13 +867,17 @@ export class CloudDriveManager {
           `${payload}\r\n` +
           `--${boundary}--`;
 
-        const res = await this.googleFetch(`${DRIVE_UPLOAD_API}?uploadType=multipart&fields=id,name`, {
-          method: 'POST',
-          headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
-          body,
-        });
+        const res = await this.googleFetch(
+          `${DRIVE_UPLOAD_API}?uploadType=multipart&fields=id,name,modifiedTime`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+            body,
+          }
+        );
         const created = await res.json();
         this.driveFileId = created.id;
+        this.remoteModifiedTime = created.modifiedTime || null;
         this.saveSettings({ driveFileId: created.id });
       }
 
@@ -869,6 +918,7 @@ export class CloudDriveManager {
     }
     this.accessToken = null;
     this.tokenExpiresAt = 0;
+    this.remoteModifiedTime = null;
     this.clearTokenCache();
     this.clearWorkerSession();
     this.docsCache = [];

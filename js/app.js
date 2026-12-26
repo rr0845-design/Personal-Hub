@@ -1,9 +1,10 @@
 // Main Application Controller — Personal Hub (Today, To-Do, Google Calendar, Google Docs & Notes)
 
-import { WorkspaceStore, escapeHtml, sanitizeInlineHtml, stripHtml } from './store.js?v=6';
-import { CloudDriveManager } from './cloudDrive.js?v=6';
-import { BlockEditor } from './editor.js?v=6';
-import { HubViews } from './hubViews.js?v=6';
+import { WorkspaceStore, escapeHtml, sanitizeInlineHtml, stripHtml } from './store.js?v=7';
+import { CloudDriveManager } from './cloudDrive.js?v=7';
+import { BlockEditor } from './editor.js?v=7';
+import { HubViews } from './hubViews.js?v=7';
+import { SourceDrawer } from './sourceDrawer.js?v=7';
 import {
   initMotion,
   animateAppBoot,
@@ -14,7 +15,7 @@ import {
   animateSidebarToggle,
   setSidebarOpen,
   animateToastShow,
-} from './motion.js?v=6';
+} from './motion.js?v=7';
 
 const $ = (id) => document.getElementById(id);
 const mobileQuery = window.matchMedia('(max-width: 768px)');
@@ -54,6 +55,17 @@ const editor = new BlockEditor({
   },
 });
 
+// Initialize Slide-Over / Popup Original News Source Reader
+const sourceDrawer = new SourceDrawer({
+  getWorkerUrl: () => cloud.getState().authWorkerUrl || '',
+  onSaveAsNote: (title, markdown) => {
+    const page = store.importMarkdownAsPage(title, markdown);
+    openNotePage(page.id);
+    showToast('บันทึกข่าวต้นฉบับเป็นหน้าโน้ตแล้ว');
+  },
+  onToast: (msg) => showToast(msg),
+});
+
 // Initialize Hub Views (Today, To-Do, Calendar, Docs)
 const hubViews = new HubViews({
   store,
@@ -89,6 +101,7 @@ const hubViews = new HubViews({
     openCloudPanel();
   },
   onOpenFolderPicker: () => openFolderPicker(),
+  onOpenSource: (url, meta) => sourceDrawer.open(url, meta),
   onToast: (msg) => showToast(msg),
   onRefreshChrome: () => {
     renderHubBadges();
@@ -761,6 +774,9 @@ function closeAllOverlays(instant = false, exceptEl = null) {
       animateOverlayClose(el, instant);
     }
   });
+  if (sourceDrawer && exceptEl !== $('source-drawer')) {
+    sourceDrawer.close(instant);
+  }
   $('page-menu').classList.add('hidden');
 }
 
@@ -1211,6 +1227,10 @@ function bindEvents() {
         cloud.pushNow().then(() => showToast('ซิงค์ขึ้น Cloud Drive แล้ว')).catch((err) => showToast(err.message));
       }
     } else if (e.key === 'Escape') {
+      if (sourceDrawer.isOpen()) {
+        sourceDrawer.close();
+        return;
+      }
       editor.closeSlashMenu();
       closeAllOverlays();
       closeMobileSidebar();

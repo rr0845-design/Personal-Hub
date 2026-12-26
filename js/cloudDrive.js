@@ -5,7 +5,7 @@
 //    - Google Drive API (Sync workspace JSON + Browse/Read Google Docs, .md, .txt)
 //    - Google Calendar API (Read calendars/events + Quick-add events)
 
-import { sanitizeHttpUrl } from './store.js?v=6';
+import { sanitizeHttpUrl } from './store.js?v=7';
 
 const CLOUD_SETTINGS_KEY = 'personal_notion_cloud_settings_v1';
 const GOOGLE_TOKEN_CACHE_KEY = 'personal_hub_google_token_v1';
@@ -1038,6 +1038,13 @@ export class CloudDriveManager {
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
+      .replace(/(https?:\/\/[^\s<>"')]+)/g, (rawUrl) => {
+        const clean = rawUrl.replace(/[.,;:!?]+$/, '');
+        const trailing = rawUrl.slice(clean.length);
+        const safe = sanitizeHttpUrl(clean);
+        if (!safe) return rawUrl;
+        return `<a href="${safe}" target="_blank" rel="noopener noreferrer">${clean}</a>${trailing}`;
+      })
       .replace(/\n/g, '<br>');
     return {
       html: `<p>${escaped}</p>`,
@@ -1593,6 +1600,7 @@ function getDemoDocs() {
         <ul>
           <li>เมื่อเชื่อมต่อ Google OAuth 2.0 แล้ว ไฟล์ Google Docs จริงของคุณจะขึ้นมาให้คลิกอ่านตรงนี้ทันที</li>
           <li>สามารถปักหมุดไฟล์ที่อ่านบ่อย หรือคัดลอกเนื้อหาเข้ามาเก็บเป็นหน้าโน้ตส่วนตัวได้ในคลิกเดียว</li>
+          <li>ทดลองกดลิงก์แหล่งข่าวต้นฉบับเพื่อเปิดหน้าต่างสไลด์อ่านในแอป: <a href="https://blog.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare Blog</a> · <a href="https://example.com/" target="_blank" rel="noopener noreferrer">Example Reference</a></li>
         </ul>
       `,
       demoPlain: [

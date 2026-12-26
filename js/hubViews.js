@@ -1,18 +1,19 @@
 // Personal Hub Views — Today Overview, To-Do Hub, Google Calendar, Google Docs Reader
 // All strictly pure black (#000000), borderless typography, separated by crisp hairline rules.
 
-import { escapeHtml, sanitizeHttpUrl, todayISO } from './store.js?v=6';
-import { cleanGoogleDocHtml } from './cloudDrive.js?v=6';
-import { animateViewEnter, animateListRefresh } from './motion.js?v=6';
+import { escapeHtml, sanitizeHttpUrl, todayISO } from './store.js?v=7';
+import { cleanGoogleDocHtml } from './cloudDrive.js?v=7';
+import { animateViewEnter, animateListRefresh } from './motion.js?v=7';
 
 export class HubViews {
-  constructor({ store, cloud, onNavigateView, onOpenPage, onOpenCloud, onOpenFolderPicker, onToast, onRefreshChrome }) {
+  constructor({ store, cloud, onNavigateView, onOpenPage, onOpenCloud, onOpenFolderPicker, onOpenSource, onToast, onRefreshChrome }) {
     this.store = store;
     this.cloud = cloud;
     this.onNavigateView = onNavigateView;
     this.onOpenPage = onOpenPage;
     this.onOpenCloud = onOpenCloud;
     this.onOpenFolderPicker = onOpenFolderPicker || (() => {});
+    this.onOpenSource = onOpenSource || null;
     this.onToast = onToast;
     this.onRefreshChrome = onRefreshChrome || (() => {});
 
@@ -200,7 +201,7 @@ export class HubViews {
       ? cleanGoogleDocHtml(text)
       : text
           .split(/\n{2,}/)
-          .map((p) => `<p>${escapeHtml(p).replace(/\n/g, '<br>')}</p>`)
+          .map((p) => `<p>${linkifyPlainText(p).replace(/\n/g, '<br>')}</p>`)
           .join('');
     this.activeDocLoading = false;
     this.onNavigateView('docs', true);
@@ -1376,6 +1377,20 @@ export class HubViews {
       body.innerHTML = `<div class="muted-line">กำลังดึงเนื้อหาเอกสาร...</div>`;
     } else {
       body.innerHTML = this.activeDocHtml || '<div class="muted-line">ไม่มีเนื้อหา</div>';
+      if (this.onOpenSource) {
+        body.addEventListener('click', (e) => {
+          const link = e.target.closest('a[href]');
+          if (!link) return;
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+          const href = sanitizeHttpUrl(link.href);
+          if (!href) return;
+          e.preventDefault();
+          this.onOpenSource(href, {
+            titleHint: (link.textContent || '').trim(),
+            docName: doc.name,
+          });
+        });
+      }
     }
     container.appendChild(body);
     animateViewEnter(container);
@@ -1521,4 +1536,14 @@ function formatShortISODate(iso) {
 
 function stripSimpleHtml(str) {
   return String(str || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function linkifyPlainText(str) {
+  return escapeHtml(str).replace(/(https?:\/\/[^\s<>"')]+)/g, (rawUrl) => {
+    const clean = rawUrl.replace(/[.,;:!?]+$/, '');
+    const trailing = rawUrl.slice(clean.length);
+    const safe = sanitizeHttpUrl(clean);
+    if (!safe) return rawUrl;
+    return `<a href="${safe}" target="_blank" rel="noopener noreferrer">${clean}</a>${trailing}`;
+  });
 }

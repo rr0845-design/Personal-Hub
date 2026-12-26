@@ -1,7 +1,7 @@
 // Borderless Block Editor — Notion-like editing on pure black with hairline dividers
 
-import { createBlock, escapeHtml, sanitizeInlineHtml, stripHtml } from './store.js?v=6';
-import { animatePopoverOpen, animateHairlineDraw } from './motion.js?v=6';
+import { createBlock, escapeHtml, sanitizeInlineHtml, stripHtml } from './store.js?v=7';
+import { animatePopoverOpen, animateHairlineDraw } from './motion.js?v=7';
 
 export const SLASH_COMMANDS = [
   { type: 'paragraph', label: 'ข้อความธรรมดา', hint: 'text', keywords: 'text paragraph ข้อความ' },

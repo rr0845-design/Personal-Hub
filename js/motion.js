@@ -443,3 +443,132 @@ export function animateToastShow(toastEl, message, durationMs = 3000) {
     });
   }, durationMs);
 }
+
+export function animateDrawerOpen(backdropEl, panelEl, isPopup = false) {
+  if (!panelEl) return;
+  if (!isMotionEnabled()) {
+    backdropEl?.classList.remove('hidden');
+    panelEl.classList.remove('hidden');
+    return;
+  }
+
+  const { gsap } = window;
+  const targets = [backdropEl, panelEl].filter(Boolean);
+  gsap.killTweensOf(targets);
+
+  backdropEl?.classList.remove('hidden');
+  panelEl.classList.remove('hidden');
+
+  if (backdropEl) {
+    gsap.fromTo(
+      backdropEl,
+      { opacity: 0 },
+      { opacity: 1, duration: 0.42, ease: 'power2.inOut', clearProps: 'opacity' }
+    );
+  }
+
+  if (isPopup) {
+    gsap.fromTo(
+      panelEl,
+      { opacity: 0, y: 20, scale: 0.985 },
+      {
+        opacity: 1,
+        y: 0,
+        scale: 1,
+        duration: 0.52,
+        ease: 'power3.inOut',
+        clearProps: 'transform,opacity',
+      }
+    );
+  } else {
+    gsap.fromTo(
+      panelEl,
+      { xPercent: 100, opacity: 0.92 },
+      {
+        xPercent: 0,
+        opacity: 1,
+        duration: 0.56,
+        ease: 'power3.inOut',
+        clearProps: 'transform,opacity',
+      }
+    );
+  }
+}
+
+export function animateDrawerClose(backdropEl, panelEl, isPopup = false, instant = false) {
+  if (!panelEl || panelEl.classList.contains('hidden')) return;
+  const targets = [backdropEl, panelEl].filter(Boolean);
+
+  if (!isMotionEnabled() || instant) {
+    if (window.gsap) {
+      window.gsap.killTweensOf(targets);
+      window.gsap.set(targets, { clearProps: 'transform,opacity' });
+    }
+    backdropEl?.classList.add('hidden');
+    panelEl.classList.add('hidden');
+    return;
+  }
+
+  const { gsap } = window;
+  gsap.killTweensOf(targets);
+
+  if (backdropEl) {
+    gsap.to(backdropEl, {
+      opacity: 0,
+      duration: 0.36,
+      ease: 'power2.inOut',
+      onComplete: () => {
+        backdropEl.classList.add('hidden');
+        gsap.set(backdropEl, { clearProps: 'opacity' });
+      },
+    });
+  }
+
+  if (isPopup) {
+    gsap.to(panelEl, {
+      opacity: 0,
+      y: 16,
+      scale: 0.985,
+      duration: 0.38,
+      ease: 'power2.inOut',
+      onComplete: () => {
+        panelEl.classList.add('hidden');
+        gsap.set(panelEl, { clearProps: 'transform,opacity' });
+      },
+    });
+  } else {
+    gsap.to(panelEl, {
+      xPercent: 100,
+      opacity: 0.85,
+      duration: 0.44,
+      ease: 'power3.inOut',
+      onComplete: () => {
+        panelEl.classList.add('hidden');
+        gsap.set(panelEl, { clearProps: 'transform,opacity' });
+      },
+    });
+  }
+}
+
+export function animateDrawerContent(container) {
+  if (!container || !isMotionEnabled()) return;
+  const { gsap } = window;
+  const items = Array.from(
+    container.querySelectorAll('.source-article-meta, .source-article-title, .source-article-desc, .source-article-hero, .source-article-body > *')
+  ).slice(0, 14);
+  if (items.length === 0) return;
+
+  gsap.killTweensOf(items);
+  gsap.fromTo(
+    items,
+    { opacity: 0, y: 12 },
+    {
+      opacity: 1,
+      y: 0,
+      duration: 0.56,
+      stagger: 0.036,
+      ease: 'power3.inOut',
+      clearProps: 'transform,opacity',
+    }
+  );
+}

@@ -2,7 +2,7 @@
 // All strictly pure black (#000000), borderless typography, separated by crisp hairline rules.
 
 import { escapeHtml, sanitizeHttpUrl, todayISO } from './store.js?v=7';
-import { cleanGoogleDocHtml } from './cloudDrive.js?v=7';
+import { cleanGoogleDocHtml } from './cloudDrive.js?v=8';
 import { animateViewEnter, animateListRefresh } from './motion.js?v=7';
 
 export class HubViews {

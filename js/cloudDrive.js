@@ -45,6 +45,8 @@ export class CloudDriveManager {
 
     // Google OAuth state
     this.settings = this.loadSettings();
+    clearTimeout(this.tokenRefreshTimer);
+    this.tokenRefreshTimer = null;
     this.accessToken = null;
     this.tokenExpiresAt = 0;
     this.remoteModifiedTime = null;
@@ -67,6 +69,7 @@ export class CloudDriveManager {
     this.demoMode = false;
 
     this.autoSyncTimer = null;
+    this.tokenRefreshTimer = null;
     this.isSyncing = false;
   }
 
@@ -87,6 +90,8 @@ export class CloudDriveManager {
   }
 
   getState() {
+    const hasPersistentSession = Boolean(this.sessionToken && this.settings.workerUrl);
+    const hasValidAccessToken = Boolean(this.accessToken && Date.now() < this.tokenExpiresAt);
     return {
       mode: this.mode,
       status: this.status,
@@ -96,12 +101,12 @@ export class CloudDriveManager {
       fsFileName: this.fsFileName,
       fsSupported: typeof window.showOpenFilePicker === 'function',
       hasStoredFsHandle: Boolean(this.fileHandle),
-      gdriveConnected: Boolean(this.accessToken && Date.now() < this.tokenExpiresAt),
+      gdriveConnected: hasValidAccessToken || hasPersistentSession,
       gdriveClientId: this.settings.clientId,
       gdriveFilename: this.settings.filename,
       gdriveFileId: this.driveFileId,
       authWorkerUrl: this.settings.workerUrl || '',
-      hasPersistentSession: Boolean(this.sessionToken && this.settings.workerUrl),
+      hasPersistentSession,
       docsFolder: this.settings.docsFolder || '',
       demoMode: this.demoMode,
     };
@@ -121,7 +126,7 @@ export class CloudDriveManager {
       folderName: saved.folderName || cfg.DEFAULT_DRIVE_FOLDER || 'Personal Notion',
       docsFolder: saved.docsFolder ?? cfg.DEFAULT_DOCS_FOLDER ?? '',
       driveFileId: saved.driveFileId || null,
-      workerUrl: normalizeWorkerUrl(saved.workerUrl ?? cfg.AUTH_WORKER_URL ?? ''),
+      workerUrl: normalizeWorkerUrl(saved.workerUrl || cfg.AUTH_WORKER_URL || ''),
       hasConsented: Boolean(saved.hasConsented),
     };
   }
@@ -244,19 +249,21 @@ export class CloudDriveManager {
         this.lastMessage = this.sessionToken
           ? 'เชื่อมต่อ Google อัตโนมัติแล้ว (ล็อกอินถาวร)'
           : 'กู้คืนเซสชัน Google อัตโนมัติแล้ว';
+        if (this.sessionToken && this.settings.workerUrl) {
+          this.scheduleTokenRefresh();
+        }
       } else if (this.sessionToken && this.settings.workerUrl) {
+        this.mode = 'gdrive';
         try {
           await this.refreshViaWorker();
-          this.mode = 'gdrive';
           this.status = 'synced';
           this.lastMessage = 'ต่ออายุเซสชัน Google อัตโนมัติแล้ว';
         } catch (err) {
           if (err && err.code === 'SESSION_EXPIRED') {
-            this.clearWorkerSession();
-            this.clearTokenCache();
             this.lastMessage = err.message;
           } else {
-            // Network/temporary error: keep sessionToken for next retry
+            // Network/temporary error (e.g. Mac waking from sleep): keep gdrive mode & sessionToken for next retry
+            this.status = 'offline';
             this.lastError = (err && err.message) || '';
           }
         }
@@ -456,9 +463,11 @@ export class CloudDriveManager {
   // =========================================================================
 
   async connectGoogle(clientId, filename, docsFolder = '', workerUrl = undefined) {
+    const cfg = window.APP_CONFIG || {};
     const cleanId = (clientId || '').trim();
     const cleanFile = (filename || 'my-workspace.json').trim();
-    const cleanWorkerUrl = workerUrl !== undefined ? normalizeWorkerUrl(workerUrl) : this.settings.workerUrl;
+    const rawWorkerUrl = workerUrl !== undefined ? workerUrl : this.settings.workerUrl;
+    const cleanWorkerUrl = normalizeWorkerUrl(rawWorkerUrl || cfg.AUTH_WORKER_URL || '');
 
     if (!cleanId) {
       throw new Error('กรุณาใส่ Google OAuth Client ID ก่อนเชื่อมต่อ');
@@ -572,8 +581,38 @@ export class CloudDriveManager {
     this.saveTokenCache(this.accessToken, this.tokenExpiresAt);
     if (data.session_token) {
       this.saveWorkerSession(data.session_token, workerUrl);
+      this.scheduleTokenRefresh();
     }
     return data;
+  }
+
+  scheduleTokenRefresh() {
+    clearTimeout(this.tokenRefreshTimer);
+    this.tokenRefreshTimer = null;
+    if (!this.sessionToken || !this.settings.workerUrl || !this.tokenExpiresAt) return;
+
+    // Refresh ~4 minutes before tokenExpiresAt (~5 minutes before actual Google 1h expiry)
+    const msUntilRefresh = Math.max(15_000, this.tokenExpiresAt - Date.now() - 4 * 60 * 1000);
+    this.tokenRefreshTimer = setTimeout(() => {
+      if (!this.sessionToken || !this.settings.workerUrl) return;
+      this.refreshViaWorker().catch(() => {});
+    }, msUntilRefresh);
+  }
+
+  async ensureFreshSession() {
+    if (this.sessionToken && this.settings.workerUrl) {
+      if (!this.accessToken || Date.now() >= this.tokenExpiresAt - 5 * 60 * 1000) {
+        await this.refreshViaWorker();
+        this.mode = 'gdrive';
+        if (this.status === 'offline' || this.status === 'error') {
+          this.status = 'synced';
+        }
+        this.lastError = '';
+        this.emit();
+      }
+      return true;
+    }
+    return Boolean(this.accessToken && Date.now() < this.tokenExpiresAt);
   }
 
   async refreshViaWorker() {
@@ -597,12 +636,20 @@ export class CloudDriveManager {
       const data = await res.json().catch(() => ({}));
 
       if (res.status === 401) {
+        clearTimeout(this.tokenRefreshTimer);
+        this.tokenRefreshTimer = null;
         this.accessToken = null;
         this.tokenExpiresAt = 0;
         this.clearTokenCache();
         this.clearWorkerSession();
+        if (this.mode === 'gdrive') {
+          this.mode = this.fileHandle ? 'fs' : 'local';
+          this.status = this.mode === 'local' ? 'offline' : 'synced';
+        }
         const err = new Error(data.message || 'เซสชัน Google หมดอายุ กรุณาเชื่อมต่อใหม่อีกครั้ง');
         err.code = 'SESSION_EXPIRED';
+        this.lastMessage = err.message;
+        this.emit();
         throw err;
       }
 
@@ -617,6 +664,7 @@ export class CloudDriveManager {
       if (data.session_token) {
         this.saveWorkerSession(data.session_token, workerUrl);
       }
+      this.scheduleTokenRefresh();
       return this.accessToken;
     })().finally(() => {
       this._refreshPromise = null;
@@ -916,6 +964,8 @@ export class CloudDriveManager {
         window.google.accounts.oauth2.revoke(this.accessToken, () => {});
       } catch (_) {}
     }
+    clearTimeout(this.tokenRefreshTimer);
+    this.tokenRefreshTimer = null;
     this.accessToken = null;
     this.tokenExpiresAt = 0;
     this.remoteModifiedTime = null;

@@ -1,9 +1,9 @@
 // Main Application Controller — Personal Hub (Today, To-Do, Google Calendar, Google Docs & Notes)
 
 import { WorkspaceStore, escapeHtml, sanitizeInlineHtml, stripHtml } from './store.js?v=7';
-import { CloudDriveManager } from './cloudDrive.js?v=7';
+import { CloudDriveManager } from './cloudDrive.js?v=8';
 import { BlockEditor } from './editor.js?v=7';
-import { HubViews } from './hubViews.js?v=7';
+import { HubViews } from './hubViews.js?v=8';
 import { SourceDrawer } from './sourceDrawer.js?v=7';
 import {
   initMotion,
@@ -79,6 +79,23 @@ const hubViews = new HubViews({
   },
   onOpenCloud: async () => {
     const st = cloud.getState();
+    if (st.hasPersistentSession) {
+      try {
+        await cloud.ensureFreshSession();
+        showToast('ต่ออายุเซสชัน Google อัตโนมัติแล้ว');
+        await Promise.allSettled([
+          hubViews.refreshTasks(true),
+          hubViews.refreshCalendar(true),
+          hubViews.refreshDocs(true),
+        ]);
+        return;
+      } catch (err) {
+        if (!err || err.code !== 'SESSION_EXPIRED') {
+          showToast(err?.message || 'เชื่อมต่อเครือข่ายไม่ได้ กรุณาลองใหม่อีกครั้ง');
+          return;
+        }
+      }
+    }
     if (st.gdriveClientId) {
       try {
         await cloud.connectGoogle(st.gdriveClientId, st.gdriveFilename, st.docsFolder, st.authWorkerUrl);
@@ -1298,24 +1315,27 @@ cloud.init().then(() => {
   }
 });
 
-// Pull latest updates from Google Drive (e.g., edits made via Gemini MCP) when returning to tab
+// Pull latest updates from Google Drive (e.g., edits made via Gemini MCP) when returning to tab or waking from sleep
 let lastVisibilitySyncAt = 0;
 let lastGoogleRefreshAt = 0;
-document.addEventListener('visibilitychange', async () => {
-  if (document.visibilityState !== 'visible') return;
+async function resumeGoogleSessionAndSync() {
   const now = Date.now();
   if (now - lastVisibilitySyncAt < 10_000) return;
 
   const st = cloud.getState();
-  if (cloud.mode !== 'gdrive' || !st.gdriveConnected || cloud.isSyncing) return;
+  if ((!st.gdriveConnected && !st.hasPersistentSession) || cloud.isSyncing) return;
   lastVisibilitySyncAt = now;
 
   try {
+    const ok = await cloud.ensureFreshSession();
+    if (!ok || cloud.mode !== 'gdrive') return;
     const updated = await cloud.pullFromGoogleDrive({ mergeIfDirty: true, silent: true });
     if (updated) {
       showToast('ซิงค์ข้อมูลล่าสุดจาก Google Drive แล้ว');
     }
-  } catch (_) {}
+  } catch (_) {
+    return;
+  }
 
   if (now - lastGoogleRefreshAt >= 30_000) {
     lastGoogleRefreshAt = now;
@@ -1324,4 +1344,15 @@ document.addEventListener('visibilitychange', async () => {
       hubViews.refreshCalendar(true),
     ]);
   }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    resumeGoogleSessionAndSync();
+  }
+});
+
+window.addEventListener('online', () => {
+  lastVisibilitySyncAt = 0;
+  resumeGoogleSessionAndSync();
 });
